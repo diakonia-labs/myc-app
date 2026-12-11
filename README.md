@@ -1,0 +1,71 @@
+# myc-app
+
+**Manage Your Church** app for iOS, iPadOS, Android, Windows, macOS and Linux.
+
+Manage Your Church (MYC) is an open source ERP for evangelical churches. This repository contains the cross-platform, **local-first** client app: it works fully offline and syncs with the cloud when a connection is available.
+
+> 🚧 **Status:** early development. Setup instructions will be added as the project is bootstrapped.
+
+## Features
+
+- **Members & families**: member directory, families, visitors, baptisms, membership status.
+- **Ministries & groups**: ministries, small groups / cell groups, leaders, attendance.
+- **Events & calendar**: services, events, room bookings, volunteers and shifts.
+- **Finances**: tithes, offerings, expenses, budgets, donation receipts.
+- **Multi-church**: one organization can manage several churches / campuses, with per-church roles.
+- **End-to-end encrypted**: data is encrypted on your devices before it is synced. The server (official cloud or self-hosted) stores only encrypted data and cannot read it.
+- **Spanish and English** user interface.
+
+## Operating modes
+
+On first launch you choose how the app stores your data. You can change it later in Settings.
+
+| Mode | Account required | Where data lives |
+|------|------------------|------------------|
+| **Cloud** | Yes | On your device, synced end-to-end encrypted with the official Manage Your Church cloud |
+| **Local only** | No | Only on your device, never sent anywhere |
+| **Self-hosted** | Yes | On your device, synced end-to-end encrypted with your own server running [`myc-api`](https://github.com/diakonia-labs/myc-api) |
+
+## Platforms
+
+| Platform | Technology |
+|----------|------------|
+| iOS / iPadOS / Android | React Native (Expo) |
+| Windows / macOS / Linux | React Native Web + Electron |
+
+## Tech stack
+
+- [React Native](https://reactnative.dev/) with [Expo](https://expo.dev/) and Expo Router
+- [React Native Web](https://necolas.github.io/react-native-web/) + [Electron](https://www.electronjs.org/) for desktop
+- [PowerSync](https://www.powersync.com/) for local-first SQLite and sync with PostgreSQL
+- TypeScript, pnpm
+- UX/UI designed in [Penpot](https://penpot.app/)
+
+## Architecture
+
+```
+┌──────────── myc-app ────────────┐
+│  UI  ──reads/writes──▶  SQLite  │
+│     encrypt ▲▼ decrypt          │
+│                (PowerSync SDK)  │
+└──────┬───────────────────▲──────┘
+       │ encrypted changes │ encrypted changes
+       ▼                   │
+   myc-api (Go)  ──▶  PostgreSQL ──▶ PowerSync Service
+   auth & permissions    (logical replication)
+```
+
+PowerSync stores data locally in SQLite, and the UI always works against that local database, so the app is fast and usable offline. In Cloud and Self-hosted modes, changes are encrypted on the device and uploaded to `myc-api`, which checks authentication and permissions. The PowerSync Service then streams changes back to each authorized device, where they are decrypted.
+
+## Getting started
+
+Coming soon. Package manager: `pnpm`.
+
+## Related repositories
+
+- [myc-api](https://github.com/diakonia-labs/myc-api): backend API (Go + PostgreSQL), self-hostable with Docker
+- [myc-web](https://github.com/diakonia-labs/myc-web): project website, tutorials and downloads
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE)
