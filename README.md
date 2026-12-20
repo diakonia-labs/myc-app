@@ -38,6 +38,8 @@ On first launch you choose how the app stores your data. You can change it later
 - [React Native](https://reactnative.dev/) with [Expo](https://expo.dev/) and Expo Router
 - [React Native Web](https://necolas.github.io/react-native-web/) + [Electron](https://www.electronjs.org/) for desktop
 - [PowerSync](https://www.powersync.com/) for local-first SQLite and sync with PostgreSQL
+- [NativeWind](https://www.nativewind.dev/) and [React Native Reusables](https://github.com/founded-labs/react-native-reusables) for styling and UI components
+- [i18next](https://www.i18next.com/) for translations
 - TypeScript, pnpm
 - UX/UI designed in [Penpot](https://penpot.app/)
 
