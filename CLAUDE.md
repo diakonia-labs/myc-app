@@ -47,7 +47,7 @@ Reglas:
 
 ## Arquitectura local-first (PowerSync)
 
-- PowerSync guarda los datos en local en **SQLite**. Toda lectura/escritura de la UI va contra esa base local (`@powersync/react-native` en móvil, `@powersync/web` en web/Electron). La UI nunca espera a la red.
+- PowerSync guarda los datos en local en **SQLite**. Toda lectura/escritura de la UI va contra esa base local (`@powersync/react-native` en móvil, `@powersync/web` en web/Electron, con OPFS en Electron). La UI nunca espera a la red. Ver "SQLite local y cifrado en reposo".
 - Consultas reactivas con los hooks de `@powersync/react` (`useQuery`, etc.).
 - Escrituras: se guardan en local y PowerSync las encola (upload queue). El `PowerSyncBackendConnector` de la app implementa:
   - `fetchCredentials()` → obtiene/renueva el JWT de `myc-api` y devuelve `{ endpoint, token }`.
@@ -56,6 +56,36 @@ Reglas:
 - En el servidor, PowerSync usa PostgreSQL tanto como origen (`myc`) como para su almacén interno (`powersync_storage`). Eso es independiente de la SQLite local del dispositivo.
 - Si `myc-api` rechaza una operación (regla de negocio/permisos), la app debe manejarlo: no bloquear la cola indefinidamente, informar al usuario y revertir/descartar según el caso.
 - `myc-api` aplica las reglas que puede verificar sin descifrar (autenticación, tenant, roles/permisos, estructura, metadatos en claro). Las reglas sobre el **contenido cifrado** sólo pueden aplicarse en el cliente (ver cifrado E2E).
+
+### SQLite local y cifrado en reposo
+
+Decidido en el spike DKLBS-3 (diciembre de 2026). Se prototiparon en Electron `@powersync/web` en el renderer (con IndexedDB y con OPFS) y `@powersync/node` en el proceso main, con 5.000 personas, en desarrollo y empaquetado para macOS. El cifrado se probó además en Linux (Docker, con y sin llavero del sistema), en el simulador de iOS y en el emulador de Android.
+
+La base local se cifra entera en reposo, además del cifrado E2E de la sincronización.
+
+| Plataforma | Motor | Cifrado en reposo | Dónde se guarda la clave |
+|---|---|---|---|
+| Escritorio (Electron) | `@powersync/web` en el renderer, VFS `OPFSCoopSyncVFS` | SQLite3MultipleCiphers (ChaCha20), opción `database.encryptionKey` | `safeStorage` en el proceso main; el renderer la pide por IPC al arrancar. En Linux sin llavero, no se guarda: se deriva de una contraseña (ver abajo) |
+| Móvil (iOS/Android) | `@powersync/react-native` + `@op-engineering/op-sqlite` (versión `>=17.1 <19`) | SQLCipher: `"op-sqlite": { "sqlcipher": true }` en `package.json` y `database.sqliteOptions.encryptionKey`. Verificado en el simulador de iOS y en el emulador de Android | `expo-secure-store` con `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` |
+
+**Por qué `@powersync/web` con OPFS:** cifra bien (sin la clave o con una clave incorrecta no se abre, y no queda texto en claro en disco), comparte código con la versión web, no lleva código nativo ni necesita un puente IPC para las consultas. OPFS es más rápido que IndexedDB: insertar 5.000 filas tarda 156 ms frente a 283 ms, y una búsqueda, 6,4 ms frente a 9,6 ms. `@powersync/node` es entre 2 y 4 veces más rápido, pero en búsquedas y actualización de la UI la diferencia es de pocos milisegundos, y en la versión 1.4.1 su método de cifrado documentado no permite reabrir la base.
+
+Reglas:
+
+- La clave es aleatoria (256 bits) y se genera en el primer arranque. No depende de la contraseña: el usuario no escribe nada al abrir la app, salvo en Linux sin llavero del sistema (ver abajo).
+- `encryptionKey` va dentro de `database`. Si se pone fuera, se ignora y la base se crea **sin cifrar**.
+- Usar la API asíncrona de `safeStorage` (`isAsyncEncryptionAvailable`, `encryptStringAsync`, `decryptStringAsync`). La síncrona está obsoleta desde Electron 45.
+- Servir el renderer desde un esquema propio con privilegios (`app://`, `standard` y `secure`), no desde `file://`, para que funcionen los workers, WASM y OPFS.
+- SQL portable entre motores: parámetros posicionales `?`, nunca numerados (`?1`).
+- Nunca registrar (log) la clave ni enviarla fuera del dispositivo.
+
+**Linux sin llavero del sistema.** Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
+
+- Detectarlo al crear la clave: el llavero es débil si `getSelectedStorageBackend()` devuelve `basic_text` o `unknown`, **o** si el blob de `encryptStringAsync` empieza por `v10`. Hay que mirar el prefijo porque `getSelectedStorageBackend()` puede decir `gnome_libsecret` aunque no haya servicio de llavero. Con llavero, el prefijo es `v11`.
+- En ese caso no se guarda ninguna clave. La clave de la base se deriva de la contraseña con Argon2id (`crypto_pwhash` de libsodium; `crypto.argon2` de Node no funciona en Electron porque usa BoringSSL). En disco sólo se guardan la sal aleatoria y los parámetros.
+- La app pide la contraseña en cada arranque (al crearla, dos veces). Una contraseña incorrecta se detecta porque SQLite no abre la base (`file is not a database`).
+- Avisar al crearla de que, si se olvida, se pierden los datos guardados en ese equipo. En los modos nube y self-hosted se pueden volver a descargar tras iniciar sesión; en el modo solo local no se pueden recuperar.
+- La decisión se toma una vez, al crear la base. Si después se instala un llavero, se sigue usando la contraseña.
 
 ## Cifrado de extremo a extremo (E2E)
 
@@ -96,6 +126,87 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. P
 - Código específico de plataforma con extensiones `.native.tsx` / `.web.tsx`; mantenerlo al mínimo.
 - Electron: `contextIsolation` activado, sin `nodeIntegration` en el renderer; exponer lo necesario por `preload` + IPC.
 
+## UI, estilos e i18n
+
+Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y NativeWind con el mismo formulario y la misma lista de 1.000 personas, en web/Electron y en el simulador de iPhone.
+
+| Qué | Elección |
+|-----|----------|
+| Estilos | **NativeWind 4** (Tailwind CSS 3) |
+| Componentes | **React Native Reusables** (estilo shadcn sobre `@rn-primitives`): se copian a `src/ui/` y se adaptan a Penpot |
+| Iconos | `lucide-react-native`, envueltos en un componente `Icon` con `cssInterop` |
+| i18n | **i18next** + `react-i18next` + `expo-localization` |
+
+**Por qué NativeWind y no Tamagui:** los dos reproducen fielmente Penpot (claro y oscuro, foco con teclado, accesibilidad). NativeWind funciona con Expo SDK 58 sin ajustes, pesa menos (387 KB de JS comprimido en web, frente a 651 KB) y fue más fluido en la prueba de scroll en iOS. Además, tiene más comunidad y documentación. El compilador de Tamagui 3.3.3 no admite el Metro 0.88 de SDK 58 (tamagui#4482), y Tamagui 3 tiene comportamientos sin documentar. Su única ventaja clara es que TypeScript detecta los tokens mal escritos.
+
+**Pendiente:** migrar a NativeWind 5 (Tailwind 4) cuando sea estable; en diciembre de 2026 está en RC.
+
+### Tokens de Penpot → Tailwind
+
+- Fuente: archivo "Design System" de Penpot, con tokens `core`, `modo/claro` y `modo/oscuro`. Se exportan a `design/penpot-tokens.json`.
+- Un script (`scripts/penpot-to-tailwind.mjs`, a crear en DKLBS-5) genera:
+  - `src/global.css`: variables por tema, con `:root` para el claro y `.dark:root` para el oscuro. Los valores son canales RGB (`47 86 64`), para que funcione la opacidad (`bg-action-primary/50`).
+  - `tailwind.tokens.cjs`: colores, espacios, radios, fuentes y estilos tipográficos.
+  - `src/theme/typography.generated.ts`: la clase completa de cada estilo tipográfico.
+  - Los archivos generados no se editan a mano.
+- Las variables tienen que ir **dentro de `@layer base` en `global.css`**. Si se importan desde otro archivo, en iOS se ignora `.dark:root` y el modo oscuro no funciona (en web sí).
+- `tailwind.config.js` **sustituye** (sin `extend`) `colors`, `spacing` y `borderRadius`, para que solo existan los valores de Penpot. Las clases semánticas son del tipo `bg-bg-page`, `text-text-primary`, `border-border-strong`, `bg-action-primary` o `p-md`.
+- Tipografía: clases `type-h1`, `type-label`… (tamaño, peso, interlineado) más la familia por plataforma: `web:font-body` en web y `native:font-lato-700` en iOS/Android, donde cada peso es un archivo (`Lato_700Bold`). Usar siempre `type.<estilo>` de `typography.generated.ts`. `platformSelect` no funciona dentro de un plugin de Tailwind en web.
+- Fuentes: Lato (texto) y Newsreader (títulos), de `@expo-google-fonts/lato` y `@expo-google-fonts/newsreader`. Son las del sistema de diseño de Penpot (`font.family.body` y `font.family.heading`); Inter y Fraunces se descartaron porque no cargaban en Penpot. Lato sólo tiene los pesos 100, 300, 400, 700 y 900, así que no hay 500 ni 600: en Penpot, `type.caption` usa 400 y `type.label`, 700. En móvil se cargan con `expo-font`. En web/Electron se registran con `@font-face` desde los archivos del bundle, para que funcionen sin red.
+
+### Reglas al escribir componentes
+
+- TypeScript no comprueba las clases: una clase mal escrita se ignora sin avisar. Hay que configurar un lint de Tailwind (p. ej. `eslint-plugin-tailwindcss` o `prettier-plugin-tailwindcss`) y no usar valores arbitrarios de color (`bg-[#…]`).
+- Las clases tienen que aparecer **literalmente** en el código. Nada de `` `font-${x}` ``, porque Tailwind no las genera.
+- Para combinar clases, usar `cn()` (`clsx` + `tailwind-merge`, extendido con el grupo `type-*`) y `cva` para las variantes.
+- Accesibilidad: usar `role` y `aria-*` (`aria-label`, `aria-invalid`, `aria-describedby`, `aria-labelledby`), no las props `accessibility*`. La etiqueta de un campo va con `@rn-primitives/label` (`nativeID` y `htmlFor` en `Label.Text`).
+- Foco visible en web con `focus-visible:outline-2 focus-visible:outline-border-focus`.
+- Un campo deshabilitado necesita `editable={false}` y, en web, también `disabled`. Si no, se puede enfocar con Tab.
+- Iconos: importar cada uno por separado (`lucide-react-native/icons/check`). El import de la raíz añade unos 2 MB al bundle web.
+
+### i18n
+
+- Textos en `src/i18n/locales/{es,en}.json`. El plural usa claves `_one` / `_other` y las fechas, el formateador `datetime` de i18next (`{{date, datetime(dateStyle: long)}}`), al que se le pasa un `Date`, no un string.
+- Hermes (iOS) **no tiene `Intl.PluralRules`**. La regla de reserva de i18next da plurales correctos en español e inglés, pero si se añade otro idioma hay que cargar `@formatjs/intl-pluralrules`. `Intl.DateTimeFormat` sí funciona.
+
+## Tests
+
+Decidido en el spike DKLBS-2 (diciembre de 2026). El CI se configura en DKLBS-5.
+
+| Tipo | Móvil (iOS/Android) | Escritorio (Electron) |
+|------|---------------------|-----------------------|
+| Unitarios | **Jest** (preset `jest-expo`) | **Jest** |
+| Componentes | **Jest** + **React Native Testing Library** | **Jest** + **React Native Testing Library** |
+| Recorrido completo (E2E) | **Maestro** sobre un dev build (no Expo Go) | **Playwright** con su API `_electron` |
+
+**Por qué:** Jest es el estándar de Expo y React Native; Vitest aún funciona mal con RN. Playwright solo prueba web y Electron, no la app nativa, así que el móvil necesita Maestro. Maestro tiene que usar un dev build porque PowerSync requiere módulos nativos.
+
+### Qué tests lleva cada historia
+
+- **Unitarios** para toda la lógica sin UI: reglas de negocio, cálculos de dinero, fechas, cifrado y descifrado, transformaciones entre tablas sincronizadas y locales.
+- **Componentes** para cada pantalla o componente nuevo: que se pinta, que responde a la interacción y que expone `role`/`aria-*` correctos.
+- **E2E** para el recorrido principal de los criterios de aceptación de la historia: un flujo en Playwright (Electron) y otro en Maestro (móvil).
+- Los tests usan siempre datos ficticios. Nunca datos personales reales.
+
+### Cuándo se ejecuta cada suite
+
+| Cuándo | Qué | Runner | Tiempo estimado |
+|--------|-----|--------|-----------------|
+| Cada PR | Unitarios + componentes | Linux | 2–4 min |
+| Cada PR | Playwright sobre Electron (con xvfb) | Linux | 4–6 min |
+| Cada noche | Maestro en emulador Android | Linux | 15–25 min (unos 5 con el build en caché) |
+| Cada versión | Todos los E2E, incluido Maestro en simulador iOS | Linux + macOS | 25–40 min |
+
+`myc-app` es un repositorio público: los runners estándar de GitHub Actions, incluidos los de macOS, son gratuitos. No usar Maestro Cloud (es de pago).
+
+### Reglas del CI
+
+- **Avisar de los fallos nocturnos:** si falla la ejecución de cada noche, el workflow abre una issue o envía una notificación. Si no, nadie se entera.
+- **No repetir noches sin cambios:** si `main` no ha cambiado desde la última ejecución correcta, se salta. GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad; reactivarlo si pasa.
+- **Cachear el dev build** con `@expo/fingerprint`: mientras no cambien las dependencias nativas, se reutiliza el build y solo se reempaqueta el JS.
+- **Playwright estable en los PR**, porque es un check obligatorio: `retries: 1` en CI y `trace: 'on-first-retry'` para depurar los fallos.
+- **Antes de lanzar una versión**, comprobar que la última ejecución nocturna de Android está en verde.
+
 ## Privacidad y seguridad
 
 - Se manejan datos personales y de **creencias religiosas** (categoría especial en el RGPD) y datos financieros; de ahí el cifrado E2E. Minimizar datos, no registrar (log) información personal, y guardar tokens y claves en almacenamiento seguro (`expo-secure-store` en móvil, `safeStorage` en Electron).
@@ -111,7 +222,12 @@ src/
   crypto/         # gestión de claves, cifrado/descifrado de payloads
   api/            # cliente HTTP de myc-api (auth, instance discovery)
   i18n/           # es, en
-  ui/             # componentes base del design system
+  ui/             # componentes base del design system (Reusables adaptados a Penpot)
+  theme/          # tipografía generada y carga de fuentes
+  lib/            # utils (cn)
+  global.css      # GENERADO: variables de tema de Penpot
+design/           # penpot-tokens.json exportado de Penpot
+scripts/          # penpot-to-tailwind.mjs
 electron/         # main, preload, empaquetado
 ```
 
@@ -122,8 +238,5 @@ electron/         # main, preload, empaquetado
 ## Decisiones pendientes
 
 - Estrategia concreta para migrar datos de modo solo local a nube/self-hosted (incluye cifrarlos al subirlos).
-- Diseño final del cifrado E2E: granularidad de claves (iglesia, ámbito, registro), flujo de aprobación tras recuperar por email, rotación al revocar usuarios, y si la SQLite local se cifra además en reposo (p. ej. SQLCipher).
-- SQLite en Electron: `@powersync/web` en el renderer vs `@powersync/node` en el proceso main vía IPC.
-- Librería de UI/estilos (p. ej. Tamagui, NativeWind, Unistyles) y librería de i18n.
+- Diseño final del cifrado E2E: granularidad de claves (iglesia, ámbito, registro), flujo de aprobación tras recuperar por email, rotación al revocar usuarios.
 - Empaquetado y actualizaciones de Electron (electron-builder / Electron Forge) y distribución en tiendas.
-- Estrategia de tests (unitarios, E2E móvil y escritorio).
