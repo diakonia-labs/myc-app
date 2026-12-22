@@ -207,6 +207,62 @@ Decidido en el spike DKLBS-2 (diciembre de 2026). El CI se configura en DKLBS-5.
 - **Playwright estable en los PR**, porque es un check obligatorio: `retries: 1` en CI y `trace: 'on-first-retry'` para depurar los fallos.
 - **Antes de lanzar una versión**, comprobar que la última ejecución nocturna de Android está en verde.
 
+## Distribución y actualizaciones
+
+Decidido en el spike DKLBS-4 (diciembre de 2026). Todavía no se ha publicado ni firmado nada: los formatos y las actualizaciones se probarán en DKLBS-11, DKLBS-12 y DKLBS-14.
+
+| Plataforma | Formato | Canal | Cómo se actualiza |
+|---|---|---|---|
+| Windows | AppX | Microsoft Store | La tienda |
+| macOS | DMG (y ZIP para el actualizador), firmado con Developer ID y notarizado | Web de MYC | `electron-updater` |
+| Linux | AppImage | Web de MYC | `electron-updater` |
+| Android | AAB | Google Play | La tienda |
+| iOS y iPadOS | IPA | App Store | La tienda |
+
+- La web (`myc-web`) enlaza a los archivos de macOS y Linux, que se alojan en **GitHub Releases**.
+- **Empaquetado de escritorio:** electron-builder, que ya se usó en el spike DKLBS-3. Cubre AppX, DMG y AppImage, y `electron-updater` actualiza los dos últimos. Su formato MSIX está en alfa (v27); cambiar a él cuando sea estable.
+
+**Por qué estos canales:**
+
+- **macOS fuera de la App Store:** si se deja de pagar la cuota de Apple, las apps firmadas con Developer ID se pueden seguir descargando y abriendo, mientras que las de la App Store desaparecen de la tienda. Se podría añadir la App Store más adelante, pero su versión va en un sandbox, guarda los datos en otra carpeta y no puede usar `electron-updater`.
+- **Linux sin Flathub:** pide compilar desde el código fuente sin red, no suele aceptar apps con poco historial y prohíbe la IA en el manifiesto y en la PR.
+- **Windows solo por la Store:** Microsoft firma el paquete gratis. Más adelante se valorará un `.exe` firmado con SignPath Foundation, que es gratis para open source pero exige que la app ya esté publicada.
+
+### Cuentas, costes y firma
+
+Las cuentas van a nombre personal del mantenedor. La nube oficial es gratuita y la app no vende nada.
+
+| Cuenta | Coste (diciembre de 2026) | Requisitos | Sin firma, el usuario ve |
+|---|---|---|---|
+| Microsoft Store (individual) | Gratis | Cuenta personal de Microsoft, documento de identidad y selfie | Aviso de SmartScreen al abrir un `.exe`. Un AppX sin firma no se instala con normalidad |
+| Apple Developer Program | 99 USD al año (cubre iOS y macOS) | Cuenta individual | En macOS, un bloqueo: hay que ir a Ajustes > Privacidad y seguridad > «Abrir igualmente» y poner la contraseña. En iOS no se puede instalar |
+| Google Play (personal) | 25 USD, pago único | Prueba cerrada con 12 testers durante 14 días seguidos antes de publicar | Android no instala un APK sin firma |
+| Linux | Gratis | Ninguno | Ningún aviso; hay que dar permiso de ejecución al AppImage |
+
+- **Si se deja de pagar a Apple:** la app de iOS desaparece de la App Store, aunque sigue funcionando donde ya esté instalada. En macOS siguen valiendo las versiones ya firmadas, pero no hay que contar con poder firmar y notarizar versiones nuevas. Sin firma tampoco funciona `electron-updater` en macOS.
+- La exención de la cuota de Apple es solo para entidades (p. ej. una asociación sin ánimo de lucro registrada), no para particulares. Revisarlo si algún día se crea una.
+- Los secretos de firma van solo en el CI. Guardar una copia segura de la clave de Android y del certificado Developer ID.
+
+### Cómo se entera el usuario
+
+- **Tiendas:** actualizan solas según los ajustes del dispositivo.
+- **macOS y Linux:** la app busca versiones nuevas al arrancar, las descarga en segundo plano y muestra un aviso con «Reiniciar y actualizar». Nunca se reinicia sola. Si no hay red, no muestra ningún error.
+- Buscar actualizaciones no envía datos de la iglesia, y se puede desactivar en Ajustes porque en el modo solo local la app no debería conectarse sin permiso.
+- **Versión mínima:** `myc-api` indica la versión mínima compatible. Si la app es más antigua, deja de sincronizar y pide actualizar, pero los datos locales se siguen pudiendo usar.
+- Actualizar nunca borra datos: las migraciones locales tienen que funcionar desde cualquier versión publicada.
+
+### Numeración de versiones
+
+- **SemVer** (`X.Y.Z`), con el mismo número en todas las plataformas. La fuente es `version` en `package.json`, y cada versión se publica desde una etiqueta `vX.Y.Z`. Se muestra en Ajustes.
+  - `X`: cambio incompatible (p. ej. obliga a actualizar para sincronizar). `Y`: funciones nuevas. `Z`: correcciones.
+- **iOS (`buildNumber`) y Android (`versionCode`):** un entero que crece en cada envío y nunca se repite.
+- **AppX:** `X.Y.Z.0`. La Store reserva el cuarto número y no admite que el primero sea 0, así que la primera versión pública es la **1.0.0**.
+- Las versiones previas (`1.0.0-beta.1`) solo se publican en GitHub Releases. En las tiendas se usan sus canales de prueba.
+
+### Licencia AGPL-3.0 y tiendas
+
+Las condiciones de la App Store chocan con la AGPL. La solución habitual es un permiso adicional (sección 7) para distribuir la app en tiendas, que solo pueden dar los titulares del código. Por eso hay que añadirlo **antes de aceptar contribuciones externas** y antes de publicar en la App Store. Ver "Decisiones pendientes".
+
 ## Privacidad y seguridad
 
 - Se manejan datos personales y de **creencias religiosas** (categoría especial en el RGPD) y datos financieros; de ahí el cifrado E2E. Minimizar datos, no registrar (log) información personal, y guardar tokens y claves en almacenamiento seguro (`expo-secure-store` en móvil, `safeStorage` en Electron).
@@ -239,4 +295,5 @@ electron/         # main, preload, empaquetado
 
 - Estrategia concreta para migrar datos de modo solo local a nube/self-hosted (incluye cifrarlos al subirlos).
 - Diseño final del cifrado E2E: granularidad de claves (iglesia, ámbito, registro), flujo de aprobación tras recuperar por email, rotación al revocar usuarios.
-- Empaquetado y actualizaciones de Electron (electron-builder / Electron Forge) y distribución en tiendas.
+- Texto del permiso adicional a la AGPL-3.0 para distribuir en tiendas. Antes de redactarlo, revisar las licencias de las dependencias y las condiciones actuales de Microsoft Store y Google Play.
+- Identificador de la app (p. ej. `org.dominio.app`). Es definitivo una vez publicada, así que hay que elegirlo antes de la primera versión.
