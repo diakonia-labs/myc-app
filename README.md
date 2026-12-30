@@ -4,7 +4,7 @@
 
 Manage Your Church (MYC) is an open source ERP for evangelical churches. This repository contains the cross-platform, **local-first** client app: it works fully offline and syncs with the cloud when a connection is available.
 
-> 🚧 **Status:** early development. Setup instructions will be added as the project is bootstrapped.
+> 🚧 **Status:** early development. There is nothing to use yet, but you can build and run the app.
 
 ## Features
 
@@ -61,7 +61,25 @@ PowerSync stores data locally in SQLite, and the UI always works against that lo
 
 ## Getting started
 
-Coming soon. Package manager: `pnpm`.
+You need [Node.js](https://nodejs.org/) 24 or later, [pnpm](https://pnpm.io/) 12, and [Android Studio](https://developer.android.com/studio) or Xcode to build the mobile app. Expo Go is not supported, because the app will use native modules.
+
+```bash
+pnpm install
+pnpm android   # or: pnpm ios
+```
+
+The first build takes several minutes. After that, `pnpm start` is enough while native dependencies don't change.
+
+For Android builds, set `ANDROID_HOME` to your Android SDK and `JAVA_HOME` to a compatible JDK, such as the one bundled with Android Studio.
+
+Before opening a pull request, run the same checks as CI:
+
+```bash
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+```
 
 ## Related repositories
 

@@ -1,0 +1,10 @@
+.expo/
+android/
+coverage/
+dist/
+ios/
+expo-env.d.ts
+pnpm-lock.yaml
+
+# Hand-formatted docs
+*.md

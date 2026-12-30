@@ -268,11 +268,16 @@ Las condiciones de la App Store chocan con la AGPL. La solución habitual es un 
 - Se manejan datos personales y de **creencias religiosas** (categoría especial en el RGPD) y datos financieros; de ahí el cifrado E2E. Minimizar datos, no registrar (log) información personal, y guardar tokens y claves en almacenamiento seguro (`expo-secure-store` en móvil, `safeStorage` en Electron).
 - No sincronizar a un dispositivo datos que el rol del usuario no deba ver (esto lo garantizan las sync rules en `myc-api`, no la app).
 
-## Estructura (propuesta, ajustar al crear el proyecto)
+## Estructura
+
+De momento existen `src/app/`, `src/__tests__/` y la configuración; el resto es la propuesta para las siguientes historias.
 
 ```
-app/              # rutas Expo Router
+app.config.ts     # configuración de Expo; la versión sale de package.json
+.github/workflows/ci.yml
 src/
+  app/            # rutas Expo Router: cada archivo es una pantalla, así que aquí no van tests ni componentes
+  __tests__/      # tests de las rutas; los demás tests van junto a su código
   features/       # members, groups, events, finance, settings, onboarding (selección de modo)
   db/             # AppSchema de PowerSync, conector, tablas locales descifradas
   crypto/         # gestión de claves, cifrado/descifrado de payloads
@@ -289,11 +294,31 @@ electron/         # main, preload, empaquetado
 
 ## Comandos
 
-> Pendiente: el proyecto aún no está inicializado. Al crearlo, documentar aquí los comandos reales (`pnpm install`, arranque en iOS/Android/web, Electron, tests, lint, typecheck, build/release).
+| Comando | Qué hace |
+|---|---|
+| `pnpm install` | Instala las dependencias |
+| `pnpm android` / `pnpm ios` | Genera el proyecto nativo si falta, compila el dev build, lo instala y arranca Metro |
+| `pnpm start` | Solo Metro, si el dev build ya está instalado |
+| `pnpm web` / `pnpm build:web` | Versión web en desarrollo / exportada a `dist/` (SPA, para Electron) |
+| `pnpm lint` / `pnpm lint:fix` | ESLint, sin admitir avisos |
+| `pnpm format` / `pnpm format:check` | Prettier (no toca los `.md`) |
+| `pnpm typecheck` | Genera los tipos de las rutas y ejecuta `tsc` |
+| `pnpm test` / `pnpm test:watch` | Jest |
+
+Pendientes de documentar cuando existan: Electron, Maestro y build de versiones.
+
+- **Android en macOS:** hacen falta `ANDROID_HOME=~/Library/Android/sdk` y `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+- **iOS:** si `xcode-select -p` no apunta a Xcode, añadir `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+- `android/` e `ios/` se generan y no se suben a git: los cambios nativos van en `app.config.ts`.
+- Añadir dependencias de Expo o nativas con `pnpm exec expo install <paquete>`, que elige la versión compatible con el SDK. `pnpm exec expo install --check` las revisa.
+- pnpm bloquea los scripts de instalación de las dependencias; se permiten uno a uno en `pnpm-workspace.yaml`. Ahí también se fija `@react-native/metro-config`, que debe cambiar a la vez que `react-native`.
+- ESLint se queda en la 9, porque `eslint-plugin-react` y `eslint-plugin-import` (de `eslint-config-expo`) aún no admiten la 10.
+
+El CI (`ci.yml`) ejecuta en cada PR, en paralelo, lint y formato, tipos y tests.
 
 ## Decisiones pendientes
 
 - Estrategia concreta para migrar datos de modo solo local a nube/self-hosted (incluye cifrarlos al subirlos).
 - Diseño final del cifrado E2E: granularidad de claves (iglesia, ámbito, registro), flujo de aprobación tras recuperar por email, rotación al revocar usuarios.
 - Texto del permiso adicional a la AGPL-3.0 para distribuir en tiendas. Antes de redactarlo, revisar las licencias de las dependencias y las condiciones actuales de Microsoft Store y Google Play.
-- Identificador de la app (p. ej. `org.dominio.app`). Es definitivo una vez publicada, así que hay que elegirlo antes de la primera versión.
+- Identificador de la app. De momento se usa `org.diakonialabs.myc`, provisional. Es definitivo una vez publicada, así que hay que confirmarlo antes de la primera versión.
