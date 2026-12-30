@@ -1,0 +1,138 @@
+name: Nightly
+
+# Runs the Maestro flows on an Android emulator. GitHub only runs schedules on
+# the default branch (main).
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+  # Also when a pull request changes the flows or this workflow.
+  pull_request:
+    paths:
+      - .github/workflows/nightly.yml
+      - .maestro/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.14.0
+  MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+
+jobs:
+  changes:
+    name: Look for changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      # Skips the night if the last successful one already tested this commit.
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    name: Maestro on Android
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+
+      # The native build is reused until a native dependency or setting changes.
+      - id: fingerprint
+        run: echo "hash=$(pnpm exec fingerprint fingerprint:generate --platform android | jq -er .hash)" >> "$GITHUB_OUTPUT"
+      - id: apk
+        uses: actions/cache@v6
+        with:
+          path: base.apk
+          key: android-e2e-${{ steps.fingerprint.outputs.hash }}
+      - name: Build the app
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          pnpm exec expo prebuild --platform android --no-install
+          (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain)
+          cp android/app/build/outputs/apk/release/app-release.apk base.apk
+          cp base.apk app.apk
+      - name: Put the current JavaScript in the cached app
+        if: steps.apk.outputs.cache-hit == 'true'
+        run: ANDROID_SDK_ROOT="$ANDROID_HOME" pnpm exec repack-app --platform android --source-app base.apk --output app.apk
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the flows
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: |
+            adb install app.apk
+            maestro test .maestro --debug-output maestro-output --flatten-debug-output
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: maestro-output
+          path: maestro-output
+          if-no-files-found: ignore
+
+  report:
+    name: Report the failure
+    needs: android
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: '[Bug] Nightly Android tests are failing'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue=$(gh issue list --state open --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // ""')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --body "The Maestro flows failed on the Android emulator: $RUN_URL"
+          fi

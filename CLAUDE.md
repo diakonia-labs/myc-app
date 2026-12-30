@@ -105,7 +105,14 @@ Los datos de dominio viajan y se almacenan **cifrados en el servidor**; sólo lo
 
 ### Local-only con PowerSync
 
-El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. Para permitir el paso posterior a nube, usar el patrón de PowerSync de tablas `localOnly` / vistas intercambiables (o copiar a las tablas sincronizadas al hacer login) y documentar la solución elegida aquí cuando se implemente.
+El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. Decidido en DKLBS-5:
+
+- Las tablas que lee y escribe la UI (`organizations`, `churches`…) son **`localOnly`** en `src/db/schema.ts`. PowerSync no sube sus filas ni guarda sus cambios en la cola de subida, que en este modo crecería sin fin. Un test comprueba que todas lo son.
+- Son las mismas **tablas locales descifradas** del cifrado E2E, así que la UI no cambia entre modos. Las tablas sincronizadas se añadirán aparte, con el payload cifrado.
+- Al pasar a nube o self-hosted, tras el login, habrá que cifrar las filas locales y copiarlas a las tablas sincronizadas. El detalle sigue pendiente.
+- Al crear la iglesia se crea también su organización, con el mismo nombre y sin mostrarla (`src/features/church/create-church.ts`).
+- Todavía se abre **sin clave de cifrado**: SQLCipher ya está compilado (`op-sqlite.sqlcipher` en `package.json`), pero la clave llega en DKLBS-9. Hasta entonces, usar solo datos ficticios.
+- En web, `src/db/provider.web.tsx` muestra un aviso en lugar de la app hasta DKLBS-6.
 
 ### Esquema
 
@@ -173,15 +180,15 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 
 ## Tests
 
-Decidido en el spike DKLBS-2 (diciembre de 2026). El CI se configura en DKLBS-5.
+Decidido en el spike DKLBS-2 (diciembre de 2026). El CI de los PR y el nocturno se montaron en DKLBS-5; Playwright llega con DKLBS-6.
 
 | Tipo | Móvil (iOS/Android) | Escritorio (Electron) |
 |------|---------------------|-----------------------|
 | Unitarios | **Jest** (preset `jest-expo`) | **Jest** |
 | Componentes | **Jest** + **React Native Testing Library** | **Jest** + **React Native Testing Library** |
-| Recorrido completo (E2E) | **Maestro** sobre un dev build (no Expo Go) | **Playwright** con su API `_electron` |
+| Recorrido completo (E2E) | **Maestro** sobre una versión compilada de la app (no Expo Go) | **Playwright** con su API `_electron` |
 
-**Por qué:** Jest es el estándar de Expo y React Native; Vitest aún funciona mal con RN. Playwright solo prueba web y Electron, no la app nativa, así que el móvil necesita Maestro. Maestro tiene que usar un dev build porque PowerSync requiere módulos nativos.
+**Por qué:** Jest es el estándar de Expo y React Native; Vitest aún funciona mal con RN. Playwright solo prueba web y Electron, no la app nativa, así que el móvil necesita Maestro. Maestro necesita la app compilada porque PowerSync requiere módulos nativos. Se usa la variante `release`: lleva el JavaScript dentro, así que no depende de Metro y se puede probar sin conexión.
 
 ### Qué tests lleva cada historia
 
@@ -205,7 +212,8 @@ Decidido en el spike DKLBS-2 (diciembre de 2026). El CI se configura en DKLBS-5.
 
 - **Avisar de los fallos nocturnos:** si falla la ejecución de cada noche, el workflow abre una issue o envía una notificación. Si no, nadie se entera.
 - **No repetir noches sin cambios:** si `main` no ha cambiado desde la última ejecución correcta, se salta. GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad; reactivarlo si pasa.
-- **Cachear el dev build** con `@expo/fingerprint`: mientras no cambien las dependencias nativas, se reutiliza el build y solo se reempaqueta el JS.
+- **Cachear la app compilada** con `@expo/fingerprint`: mientras no cambien las dependencias nativas, se reutiliza y `@expo/repack-app` solo reemplaza el JavaScript.
+- La ejecución nocturna está en `nightly.yml`. Los horarios de GitHub solo funcionan en `main`. También se ejecuta en los PR que cambian `.maestro/` o el propio workflow.
 - **Playwright estable en los PR**, porque es un check obligatorio: `retries: 1` en CI y `trace: 'on-first-retry'` para depurar los fallos.
 - **Antes de lanzar una versión**, comprobar que la última ejecución nocturna de Android está en verde.
 
@@ -272,15 +280,16 @@ Las condiciones de la App Store chocan con la AGPL. La solución habitual es un 
 
 ## Estructura
 
-`features/`, `db/`, `crypto/`, `api/` y `electron/` aún no existen: son la propuesta para las siguientes historias.
+`crypto/`, `api/` y `electron/` aún no existen: son la propuesta para las siguientes historias.
 
 ```
 app.config.ts     # configuración de Expo; la versión sale de package.json
-.github/workflows/ci.yml
+.github/workflows/ # ci.yml (cada PR) y nightly.yml (Maestro)
+.maestro/         # recorridos completos en móvil
 src/
   app/            # rutas Expo Router: cada archivo es una pantalla, así que aquí no van tests ni componentes
   __tests__/      # tests de las rutas; los demás tests van junto a su código
-  features/       # members, groups, events, finance, settings, onboarding (selección de modo)
+  features/       # church; más adelante members, groups, events, finance, settings, onboarding (selección de modo)
   db/             # AppSchema de PowerSync, conector, tablas locales descifradas
   crypto/         # gestión de claves, cifrado/descifrado de payloads
   api/            # cliente HTTP de myc-api (auth, instance discovery)
@@ -307,10 +316,12 @@ electron/         # main, preload, empaquetado
 | `pnpm tokens` / `pnpm tokens:check` | Regenera el tema de Tailwind desde los tokens de Penpot / comprueba que está al día |
 | `pnpm typecheck` | Genera los tipos de las rutas y ejecuta `tsc` |
 | `pnpm test` / `pnpm test:watch` | Jest |
+| `pnpm e2e:android` | Recorridos de Maestro en el emulador abierto. Antes hay que instalar la variante release: `pnpm android --variant release` |
 
-Pendientes de documentar cuando existan: Electron, Maestro y build de versiones.
+Pendientes de documentar cuando existan: Electron y build de versiones.
 
 - **Android en macOS:** hacen falta `ANDROID_HOME=~/Library/Android/sdk` y `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+- **Maestro:** `brew install mobile-dev-inc/tap/maestro` (el `maestro` de Homebrew sin prefijo es otro programa). Los recorridos **borran los datos de la app** en el emulador.
 - **iOS:** si `xcode-select -p` no apunta a Xcode, añadir `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 - `android/` e `ios/` se generan y no se suben a git: los cambios nativos van en `app.config.ts`.
 - Añadir dependencias de Expo o nativas con `pnpm exec expo install <paquete>`, que elige la versión compatible con el SDK. `pnpm exec expo install --check` las revisa.

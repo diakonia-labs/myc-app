@@ -1,5 +1,5 @@
 import * as Label from '@rn-primitives/label';
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 
 import { cn } from '@/lib/cn';
@@ -7,6 +7,7 @@ import { type } from '@/theme/typography.generated';
 import { Text } from '@/ui/text';
 
 export type TextFieldProps = Omit<TextInputProps, 'editable' | 'id' | 'nativeID'> & {
+  ref?: Ref<ComponentRef<typeof TextInput>>;
   label: string;
   /** Help shown under the field. The error replaces it. */
   hint?: string;

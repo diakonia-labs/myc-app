@@ -2,7 +2,24 @@
   "onboarding": {
     "welcome": {
       "title": "Welcome",
-      "body": "Enter your church's name and start working. You don't need an account or a connection."
+      "body": "Enter your church's name and start working. You don't need an account or a connection.",
+      "churchName": "Church name",
+      "churchNamePlaceholder": "E.g. Bethel Church",
+      "churchNameHint": "You can change it later in Settings",
+      "churchNameRequired": "Enter the name to continue",
+      "localDataTitle": "Your data stays here",
+      "localDataBody": "It is stored only on this device.",
+      "create": "Create my church",
+      "createError": "The church could not be created. Try again."
     }
+  },
+  "errors": {
+    "unexpectedTitle": "Something went wrong",
+    "unexpectedBody": "The app could not continue. Your data is still on this device.",
+    "retry": "Try again"
+  },
+  "webUnavailable": {
+    "title": "Not available yet",
+    "body": "For now, the app only works on mobile. The desktop version is on its way."
   }
 }
