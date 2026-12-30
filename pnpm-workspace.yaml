@@ -1,0 +1,7 @@
+# Install scripts are blocked unless listed here.
+allowBuilds:
+  '@parcel/watcher': false # ships prebuilt binaries
+
+overrides:
+  # Must match the react-native version; otherwise pnpm picks the latest.
+  '@react-native/metro-config': 0.88.2
