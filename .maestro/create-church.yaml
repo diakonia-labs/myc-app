@@ -1,0 +1,32 @@
+# Create a church without an account and find it again after reopening the app
+# without a connection (DKLBS-5). Works with the device in Spanish or English.
+appId: org.diakonialabs.myc
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Se guardan solo en este dispositivo.|It is stored only on this device.'
+- assertVisible: ".*(No necesitas cuenta|You don't need an account).*"
+
+# A name is required.
+- tapOn: 'Crear mi iglesia|Create my church'
+- assertVisible: 'Escribe el nombre para continuar|Enter the name to continue'
+- tapOn: 'Nombre de la iglesia|Church name'
+- inputText: '   '
+- hideKeyboard
+- tapOn: 'Crear mi iglesia|Create my church'
+- assertVisible: 'Escribe el nombre para continuar|Enter the name to continue'
+
+- eraseText
+- inputText: 'Iglesia de Prueba'
+- hideKeyboard
+- tapOn: 'Crear mi iglesia|Create my church'
+- assertVisible: 'Iglesia de Prueba'
+- assertNotVisible: 'Crear mi iglesia|Create my church'
+
+# Close it completely and open it again without a connection.
+- stopApp
+- setAirplaneMode: enabled
+- launchApp
+- assertVisible: 'Iglesia de Prueba'
+- assertNotVisible: 'Crear mi iglesia|Create my church'
+- setAirplaneMode: disabled

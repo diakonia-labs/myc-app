@@ -2,7 +2,24 @@
   "onboarding": {
     "welcome": {
       "title": "Te damos la bienvenida",
-      "body": "Escribe el nombre de tu iglesia y empieza a trabajar. No necesitas cuenta ni conexión."
+      "body": "Escribe el nombre de tu iglesia y empieza a trabajar. No necesitas cuenta ni conexión.",
+      "churchName": "Nombre de la iglesia",
+      "churchNamePlaceholder": "Ej. Iglesia Betel",
+      "churchNameHint": "Podrás cambiarlo después en Ajustes",
+      "churchNameRequired": "Escribe el nombre para continuar",
+      "localDataTitle": "Tus datos no salen de aquí",
+      "localDataBody": "Se guardan solo en este dispositivo.",
+      "create": "Crear mi iglesia",
+      "createError": "No se ha podido crear la iglesia. Inténtalo de nuevo."
     }
+  },
+  "errors": {
+    "unexpectedTitle": "Algo ha fallado",
+    "unexpectedBody": "La app no ha podido continuar. Tus datos siguen en este dispositivo.",
+    "retry": "Reintentar"
+  },
+  "webUnavailable": {
+    "title": "Todavía no disponible",
+    "body": "De momento, la app solo funciona en móvil. La versión de escritorio está en camino."
   }
 }

@@ -72,6 +72,15 @@ The first build takes several minutes. After that, `pnpm start` is enough while 
 
 For Android builds, set `ANDROID_HOME` to your Android SDK and `JAVA_HOME` to a compatible JDK, such as the one bundled with Android Studio.
 
+The app currently works on mobile only. In a browser it just shows a notice.
+
+To run the end-to-end tests, install [Maestro](https://maestro.dev/), open an Android emulator and run the commands below. They erase the app's data on the emulator.
+
+```bash
+pnpm android --variant release
+pnpm e2e:android
+```
+
 Before opening a pull request, run the same checks as CI:
 
 ```bash

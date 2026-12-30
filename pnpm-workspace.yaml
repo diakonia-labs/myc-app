@@ -7,5 +7,7 @@ overrides:
   '@react-native/metro-config': 0.88.2
 
 publicHoistPattern:
-  # NativeWind's Babel preset adds imports of this package to our own files.
+  # NativeWind's Babel preset looks for these two from the root of the project.
+  # Without them, Gradle and Xcode can't bundle the JavaScript.
   - react-native-css-interop
+  - '@babel/plugin-transform-react-jsx'
