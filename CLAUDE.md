@@ -143,22 +143,23 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 
 ### Tokens de Penpot → Tailwind
 
-- Fuente: archivo "Design System" de Penpot, con tokens `core`, `modo/claro` y `modo/oscuro`. Se exportan a `design/penpot-tokens.json`.
-- Un script (`scripts/penpot-to-tailwind.mjs`, a crear en DKLBS-5) genera:
+- Fuente: archivo "Design System" de Penpot, con tokens `core`, `modo/claro` y `modo/oscuro`. Están copiados en `design/penpot-tokens.json`, sin el conjunto `paleta-a/claro`, que está aparcado. Si cambian en Penpot, actualizar ese archivo y ejecutar `pnpm tokens`.
+- `pnpm tokens` ejecuta `scripts/penpot-to-tailwind.mjs`, que genera:
   - `src/global.css`: variables por tema, con `:root` para el claro y `.dark:root` para el oscuro. Los valores son canales RGB (`47 86 64`), para que funcione la opacidad (`bg-action-primary/50`).
   - `tailwind.tokens.cjs`: colores, espacios, radios, fuentes y estilos tipográficos.
   - `src/theme/typography.generated.ts`: la clase completa de cada estilo tipográfico.
-  - Los archivos generados no se editan a mano.
+  - Los archivos generados no se editan a mano. El CI falla si no coinciden con los tokens (`pnpm tokens:check`).
 - Las variables tienen que ir **dentro de `@layer base` en `global.css`**. Si se importan desde otro archivo, en iOS se ignora `.dark:root` y el modo oscuro no funciona (en web sí).
-- `tailwind.config.js` **sustituye** (sin `extend`) `colors`, `spacing` y `borderRadius`, para que solo existan los valores de Penpot. Las clases semánticas son del tipo `bg-bg-page`, `text-text-primary`, `border-border-strong`, `bg-action-primary` o `p-md`.
-- Tipografía: clases `type-h1`, `type-label`… (tamaño, peso, interlineado) más la familia por plataforma: `web:font-body` en web y `native:font-lato-700` en iOS/Android, donde cada peso es un archivo (`Lato_700Bold`). Usar siempre `type.<estilo>` de `typography.generated.ts`. `platformSelect` no funciona dentro de un plugin de Tailwind en web.
-- Fuentes: Lato (texto) y Newsreader (títulos), de `@expo-google-fonts/lato` y `@expo-google-fonts/newsreader`. Son las del sistema de diseño de Penpot (`font.family.body` y `font.family.heading`); Inter y Fraunces se descartaron porque no cargaban en Penpot. Lato sólo tiene los pesos 100, 300, 400, 700 y 900, así que no hay 500 ni 600: en Penpot, `type.caption` usa 400 y `type.label`, 700. En móvil se cargan con `expo-font`. En web/Electron se registran con `@font-face` desde los archivos del bundle, para que funcionen sin red.
+- `tailwind.config.js` **sustituye** (sin `extend`) `colors`, `spacing`, `borderRadius`, `borderWidth`, `fontFamily`, `fontWeight` y `boxShadow`, para que solo existan los valores de Penpot. Las clases semánticas son del tipo `bg-bg-page`, `text-text-primary`, `border-border-strong`, `bg-action-primary` o `p-md`.
+- Tipografía: clases `type-h1`, `type-label`… (tamaño e interlineado) más la familia y el peso por plataforma: `web:font-body web:font-normal` en web y `native:font-lato-700` en iOS/Android, donde cada peso es un archivo (`Lato_700Bold`). Usar el componente `Text` con `variant`, o `type.<estilo>` de `typography.generated.ts` si no es posible. `platformSelect` no funciona dentro de un plugin de Tailwind en web.
+- Fuentes: Lato (texto) y Newsreader (títulos), de `@expo-google-fonts/lato` y `@expo-google-fonts/newsreader`. Son las del sistema de diseño de Penpot (`font.family.body` y `font.family.heading`); Inter y Fraunces se descartaron porque no cargaban en Penpot. Lato sólo tiene los pesos 100, 300, 400, 700 y 900, así que no hay 500 ni 600: en Penpot, `type.caption` usa 400 y `type.label`, 700. En móvil se cargan con `expo-font` (`src/theme/fonts.ts`). En web/Electron se registran con la API `FontFace` desde los archivos del bundle (`fonts.web.ts`), para que funcionen sin red.
+- Tema: en móvil, NativeWind sigue el del sistema. En web solo reacciona a la clase `dark`, así que la sincroniza `use-system-color-scheme.web.ts`.
 
 ### Reglas al escribir componentes
 
-- TypeScript no comprueba las clases: una clase mal escrita se ignora sin avisar. Hay que configurar un lint de Tailwind (p. ej. `eslint-plugin-tailwindcss` o `prettier-plugin-tailwindcss`) y no usar valores arbitrarios de color (`bg-[#…]`).
+- TypeScript no comprueba las clases: una clase mal escrita se ignora sin avisar. Lo detecta ESLint (`tailwindcss/no-custom-classname`) en `className`, `cn()` y `cva()`; Prettier ordena las clases. No usar valores arbitrarios de color (`bg-[#…]`).
 - Las clases tienen que aparecer **literalmente** en el código. Nada de `` `font-${x}` ``, porque Tailwind no las genera.
-- Para combinar clases, usar `cn()` (`clsx` + `tailwind-merge`, extendido con el grupo `type-*`) y `cva` para las variantes.
+- Para combinar clases, usar `cn()` (`clsx` + `tailwind-merge`, extendido en `src/lib/cn.ts` con los nombres de Penpot) y `cva` para las variantes.
 - Accesibilidad: usar `role` y `aria-*` (`aria-label`, `aria-invalid`, `aria-describedby`, `aria-labelledby`), no las props `accessibility*`. La etiqueta de un campo va con `@rn-primitives/label` (`nativeID` y `htmlFor` en `Label.Text`).
 - Foco visible en web con `focus-visible:outline-2 focus-visible:outline-border-focus`.
 - Un campo deshabilitado necesita `editable={false}` y, en web, también `disabled`. Si no, se puede enfocar con Tab.
@@ -166,7 +167,8 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 
 ### i18n
 
-- Textos en `src/i18n/locales/{es,en}.json`. El plural usa claves `_one` / `_other` y las fechas, el formateador `datetime` de i18next (`{{date, datetime(dateStyle: long)}}`), al que se le pasa un `Date`, no un string.
+- Textos en `src/i18n/locales/{es,en}.json`. TypeScript rechaza las claves que no existen, un test comprueba que los dos idiomas tienen las mismas, y ESLint no deja escribir textos sueltos en los componentes (`react/jsx-no-literals`).
+- La app usa el primer idioma del dispositivo que esté disponible; si no hay ninguno, español. El plural usa claves `_one` / `_other` y las fechas, el formateador `datetime` de i18next (`{{date, datetime(dateStyle: long)}}`), al que se le pasa un `Date`, no un string.
 - Hermes (iOS) **no tiene `Intl.PluralRules`**. La regla de reserva de i18next da plurales correctos en español e inglés, pero si se añade otro idioma hay que cargar `@formatjs/intl-pluralrules`. `Intl.DateTimeFormat` sí funciona.
 
 ## Tests
@@ -270,7 +272,7 @@ Las condiciones de la App Store chocan con la AGPL. La solución habitual es un 
 
 ## Estructura
 
-De momento existen `src/app/`, `src/__tests__/` y la configuración; el resto es la propuesta para las siguientes historias.
+`features/`, `db/`, `crypto/`, `api/` y `electron/` aún no existen: son la propuesta para las siguientes historias.
 
 ```
 app.config.ts     # configuración de Expo; la versión sale de package.json
@@ -284,10 +286,10 @@ src/
   api/            # cliente HTTP de myc-api (auth, instance discovery)
   i18n/           # es, en
   ui/             # componentes base del design system (Reusables adaptados a Penpot)
-  theme/          # tipografía generada y carga de fuentes
+  theme/          # tipografía generada, carga de fuentes y tema del sistema
   lib/            # utils (cn)
   global.css      # GENERADO: variables de tema de Penpot
-design/           # penpot-tokens.json exportado de Penpot
+design/           # penpot-tokens.json, copia de los tokens de Penpot
 scripts/          # penpot-to-tailwind.mjs
 electron/         # main, preload, empaquetado
 ```
@@ -302,6 +304,7 @@ electron/         # main, preload, empaquetado
 | `pnpm web` / `pnpm build:web` | Versión web en desarrollo / exportada a `dist/` (SPA, para Electron) |
 | `pnpm lint` / `pnpm lint:fix` | ESLint, sin admitir avisos |
 | `pnpm format` / `pnpm format:check` | Prettier (no toca los `.md`) |
+| `pnpm tokens` / `pnpm tokens:check` | Regenera el tema de Tailwind desde los tokens de Penpot / comprueba que está al día |
 | `pnpm typecheck` | Genera los tipos de las rutas y ejecuta `tsc` |
 | `pnpm test` / `pnpm test:watch` | Jest |
 
@@ -314,7 +317,7 @@ Pendientes de documentar cuando existan: Electron, Maestro y build de versiones.
 - pnpm bloquea los scripts de instalación de las dependencias; se permiten uno a uno en `pnpm-workspace.yaml`. Ahí también se fija `@react-native/metro-config`, que debe cambiar a la vez que `react-native`.
 - ESLint se queda en la 9, porque `eslint-plugin-react` y `eslint-plugin-import` (de `eslint-config-expo`) aún no admiten la 10.
 
-El CI (`ci.yml`) ejecuta en cada PR, en paralelo, lint y formato, tipos y tests.
+El CI (`ci.yml`) ejecuta en cada PR, en paralelo, lint (con formato y tokens), tipos y tests.
 
 ## Decisiones pendientes
 

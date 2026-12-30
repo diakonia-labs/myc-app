@@ -77,6 +77,7 @@ Before opening a pull request, run the same checks as CI:
 ```bash
 pnpm lint
 pnpm format:check
+pnpm tokens:check
 pnpm typecheck
 pnpm test
 ```

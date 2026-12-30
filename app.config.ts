@@ -23,7 +23,16 @@ const config: ExpoConfig = {
     // Electron loads the web build as a single-page app.
     output: 'single',
   },
-  plugins: ['expo-router'],
+  plugins: [
+    'expo-router',
+    'expo-font',
+    'expo-localization',
+    [
+      'expo-splash-screen',
+      // color.bg.page in Penpot, light and dark.
+      { backgroundColor: '#F9F5EB', dark: { backgroundColor: '#0E1828' } },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
     reactCompiler: true,

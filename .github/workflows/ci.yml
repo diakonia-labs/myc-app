@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - name: Lint
-            run: pnpm lint && pnpm format:check
+            run: pnpm lint && pnpm format:check && pnpm tokens:check
           - name: Types
             run: pnpm typecheck
           - name: Tests

@@ -5,3 +5,7 @@ allowBuilds:
 overrides:
   # Must match the react-native version; otherwise pnpm picks the latest.
   '@react-native/metro-config': 0.88.2
+
+publicHoistPattern:
+  # NativeWind's Babel preset adds imports of this package to our own files.
+  - react-native-css-interop
