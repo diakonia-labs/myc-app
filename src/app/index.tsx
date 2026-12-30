@@ -1,19 +1,24 @@
-import { StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// Placeholder screen: the real welcome screen comes with the design system.
-export default function IndexScreen() {
+import { Logo } from '@/ui/logo';
+import { Text } from '@/ui/text';
+
+// Only the header of the welcome screen: the form comes with the local database.
+export default function WelcomeScreen() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Text role="heading">Manage Your Church</Text>
-    </SafeAreaView>
+    <View className="flex-1 bg-bg-page" style={{ paddingTop: insets.top }}>
+      <View className="w-full max-w-[432px] gap-lg self-center px-md py-lg">
+        <Logo />
+        <View className="gap-xs">
+          <Text variant="h1">{t('onboarding.welcome.title')}</Text>
+          <Text className="text-text-secondary">{t('onboarding.welcome.body')}</Text>
+        </View>
+      </View>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
