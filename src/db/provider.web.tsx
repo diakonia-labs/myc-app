@@ -1,23 +1,29 @@
-import * as SplashScreen from 'expo-splash-screen';
+import { PowerSyncContext } from '@powersync/react';
+import { PowerSyncDatabase, WASQLiteVFS } from '@powersync/web';
 import { useEffect, type PropsWithChildren } from 'react';
-import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
-import { Logo } from '@/ui/logo';
-import { Notice } from '@/ui/notice';
+import { AppSchema } from '@/db/schema';
 
-// TODO(DKLBS-6): open the database with @powersync/web and render the children.
-export function DatabaseProvider(_props: PropsWithChildren) {
-  const { t } = useTranslation();
+// Metro can't bundle web workers: `pnpm web:assets` copies this one to public/.
+const WORKER = '/@powersync/worker.js';
 
+// In local-only mode, connect() is never called: nothing leaves the device.
+// TODO(DKLBS-9): open it with an encryption key, inside `database`.
+const database = new PowerSyncDatabase({
+  schema: AppSchema,
+  database: {
+    dbFilename: 'myc.db',
+    vfs: WASQLiteVFS.OPFSCoopSyncVFS,
+    worker: WORKER,
+  },
+  sync: { worker: WORKER },
+});
+
+export function DatabaseProvider({ children }: PropsWithChildren) {
   useEffect(() => {
-    void SplashScreen.hideAsync();
+    // Otherwise Chromium may delete the data when the disk is almost full.
+    void navigator.storage.persist();
   }, []);
 
-  return (
-    <View className="w-full max-w-[432px] gap-lg self-center px-md py-3xl">
-      <Logo />
-      <Notice title={t('webUnavailable.title')}>{t('webUnavailable.body')}</Notice>
-    </View>
-  );
+  return <PowerSyncContext.Provider value={database}>{children}</PowerSyncContext.Provider>;
 }

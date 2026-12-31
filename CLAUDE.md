@@ -111,8 +111,9 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Son las mismas **tablas locales descifradas** del cifrado E2E, así que la UI no cambia entre modos. Las tablas sincronizadas se añadirán aparte, con el payload cifrado.
 - Al pasar a nube o self-hosted, tras el login, habrá que cifrar las filas locales y copiarlas a las tablas sincronizadas. El detalle sigue pendiente.
 - Al crear la iglesia se crea también su organización, con el mismo nombre y sin mostrarla (`src/features/church/create-church.ts`).
-- Todavía se abre **sin clave de cifrado**: SQLCipher ya está compilado (`op-sqlite.sqlcipher` en `package.json`), pero la clave llega en DKLBS-9. Hasta entonces, usar solo datos ficticios.
-- En web, `src/db/provider.web.tsx` muestra un aviso en lugar de la app hasta DKLBS-6.
+- Todavía se abre **sin clave de cifrado** en todas las plataformas: SQLCipher ya está compilado (`op-sqlite.sqlcipher` en `package.json`), pero la clave llega en DKLBS-9. Hasta entonces, usar solo datos ficticios.
+- En web y escritorio, `src/db/provider.web.tsx` abre la base con `@powersync/web`. Metro no empaqueta workers, así que `pnpm web:assets` copia el de PowerSync a `public/@powersync/` (no se sube a git), y `metro.config.js` añade la condición `react-native-web` para usar la versión del paquete sin `import.meta`.
+- La app pide almacenamiento persistente (`navigator.storage.persist()`). Sin él, Chromium puede borrar los datos si el disco se llena.
 
 ### Esquema
 
@@ -132,6 +133,16 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Seguir el sistema de diseño definido en Penpot (tokens de color, tipografía, espaciado). No inventar estilos fuera de los tokens.
 - Código específico de plataforma con extensiones `.native.tsx` / `.web.tsx`; mantenerlo al mínimo.
 - Electron: `contextIsolation` activado, sin `nodeIntegration` en el renderer; exponer lo necesario por `preload` + IPC.
+
+### Electron
+
+- `electron/main.ts` sirve `dist/` desde `app://bundle`, con una CSP que no permite conexiones a otros orígenes (`electron/app-protocol.ts`). Cuando lleguen los modos nube y self-hosted, habrá que ampliar `connect-src`.
+- Una ruta sin extensión devuelve `index.html`, para que funcionen las rutas de Expo Router.
+- El único permiso concedido es `persistent-storage`. No se abren ventanas nuevas ni se navega fuera de la app.
+- Solo puede haber una copia abierta, porque dos no pueden compartir la base.
+- El nombre fijado con `app.setName()` decide la carpeta de datos: no se puede cambiar una vez publicada la app. En desarrollo es `Manage Your Church Dev`, separada de la instalada.
+- `preload.ts` todavía no expone nada; la clave de la base pasará por ahí (DKLBS-9).
+- `electron/` se compila con esbuild a `dist-electron/`.
 
 ## UI, estilos e i18n
 
@@ -180,7 +191,7 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 
 ## Tests
 
-Decidido en el spike DKLBS-2 (diciembre de 2026). El CI de los PR y el nocturno se montaron en DKLBS-5; Playwright llega con DKLBS-6.
+Decidido en el spike DKLBS-2 (diciembre de 2026). El CI de los PR y el nocturno se montaron en DKLBS-5; Playwright, en DKLBS-6 (`e2e/`).
 
 | Tipo | Móvil (iOS/Android) | Escritorio (Electron) |
 |------|---------------------|-----------------------|
@@ -280,12 +291,13 @@ Las condiciones de la App Store chocan con la AGPL. La solución habitual es un 
 
 ## Estructura
 
-`crypto/`, `api/` y `electron/` aún no existen: son la propuesta para las siguientes historias.
+`crypto/` y `api/` aún no existen: son la propuesta para las siguientes historias.
 
 ```
 app.config.ts     # configuración de Expo; la versión sale de package.json
 .github/workflows/ # ci.yml (cada PR) y nightly.yml (Maestro)
 .maestro/         # recorridos completos en móvil
+e2e/              # recorridos completos en escritorio (Playwright)
 src/
   app/            # rutas Expo Router: cada archivo es una pantalla, así que aquí no van tests ni componentes
   __tests__/      # tests de las rutas; los demás tests van junto a su código
@@ -300,7 +312,7 @@ src/
   global.css      # GENERADO: variables de tema de Penpot
 design/           # penpot-tokens.json, copia de los tokens de Penpot
 scripts/          # penpot-to-tailwind.mjs
-electron/         # main, preload, empaquetado
+electron/         # main, preload y protocolo app://; el empaquetado llega en DKLBS-14
 ```
 
 ## Comandos
@@ -311,14 +323,18 @@ electron/         # main, preload, empaquetado
 | `pnpm android` / `pnpm ios` | Genera el proyecto nativo si falta, compila el dev build, lo instala y arranca Metro |
 | `pnpm start` | Solo Metro, si el dev build ya está instalado |
 | `pnpm web` / `pnpm build:web` | Versión web en desarrollo / exportada a `dist/` (SPA, para Electron) |
+| `pnpm desktop` | Compila la web y Electron, y abre la app de escritorio |
+| `pnpm desktop:dev` | Escritorio con recarga en vivo; necesita `pnpm web` en otra terminal |
+| `pnpm build:electron` | Compila `electron/` a `dist-electron/` |
 | `pnpm lint` / `pnpm lint:fix` | ESLint, sin admitir avisos |
 | `pnpm format` / `pnpm format:check` | Prettier (no toca los `.md`) |
 | `pnpm tokens` / `pnpm tokens:check` | Regenera el tema de Tailwind desde los tokens de Penpot / comprueba que está al día |
 | `pnpm typecheck` | Genera los tipos de las rutas y ejecuta `tsc` |
 | `pnpm test` / `pnpm test:watch` | Jest |
 | `pnpm e2e:android` | Recorridos de Maestro en el emulador abierto. Antes hay que instalar la variante release: `pnpm android --variant release` |
+| `pnpm e2e:desktop` | Recorridos de Playwright en Electron. Antes: `pnpm build:web && pnpm build:electron`. Usan una carpeta de datos temporal |
 
-Pendientes de documentar cuando existan: Electron y build de versiones.
+Pendiente de documentar cuando exista: build de versiones.
 
 - **Android en macOS:** hacen falta `ANDROID_HOME=~/Library/Android/sdk` y `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
 - **Maestro:** `brew install mobile-dev-inc/tap/maestro` (el `maestro` de Homebrew sin prefijo es otro programa). Los recorridos **borran los datos de la app** en el emulador.
@@ -328,7 +344,7 @@ Pendientes de documentar cuando existan: Electron y build de versiones.
 - pnpm bloquea los scripts de instalación de las dependencias; se permiten uno a uno en `pnpm-workspace.yaml`. Ahí también se fija `@react-native/metro-config`, que debe cambiar a la vez que `react-native`.
 - ESLint se queda en la 9, porque `eslint-plugin-react` y `eslint-plugin-import` (de `eslint-config-expo`) aún no admiten la 10.
 
-El CI (`ci.yml`) ejecuta en cada PR, en paralelo, lint (con formato y tokens), tipos y tests.
+El CI (`ci.yml`) ejecuta en cada PR, en paralelo, lint (con formato y tokens), tipos, tests y escritorio (build web y Playwright en Linux con xvfb).
 
 ## Decisiones pendientes
 
