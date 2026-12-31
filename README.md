@@ -72,9 +72,24 @@ The first build takes several minutes. After that, `pnpm start` is enough while 
 
 For Android builds, set `ANDROID_HOME` to your Android SDK and `JAVA_HOME` to a compatible JDK, such as the one bundled with Android Studio.
 
-The app currently works on mobile only. In a browser it just shows a notice.
+To build and open the desktop app:
 
-To run the end-to-end tests, install [Maestro](https://maestro.dev/), open an Android emulator and run the commands below. They erase the app's data on the emulator.
+```bash
+pnpm desktop
+```
+
+To work on it with live reload, run `pnpm web` and, in another terminal, `pnpm desktop:dev`.
+
+> ⚠️ The local database is not encrypted yet. Use made-up data only.
+
+To run the desktop end-to-end tests, which use a temporary data folder:
+
+```bash
+pnpm build:web && pnpm build:electron
+pnpm e2e:desktop
+```
+
+For the mobile ones, install [Maestro](https://maestro.dev/), open an Android emulator and run the commands below. They erase the app's data on the emulator.
 
 ```bash
 pnpm android --variant release

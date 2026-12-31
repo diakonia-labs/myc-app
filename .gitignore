@@ -42,3 +42,11 @@ yarn-error.*
 
 # tests
 coverage/
+
+# Electron: compiled main process and the workers copied from @powersync/web
+dist-electron/
+public/@powersync/
+
+# Playwright
+test-results/
+playwright-report/

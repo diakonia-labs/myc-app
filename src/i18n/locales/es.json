@@ -17,9 +17,5 @@
     "unexpectedTitle": "Algo ha fallado",
     "unexpectedBody": "La app no ha podido continuar. Tus datos siguen en este dispositivo.",
     "retry": "Reintentar"
-  },
-  "webUnavailable": {
-    "title": "Todavía no disponible",
-    "body": "De momento, la app solo funciona en móvil. La versión de escritorio está en camino."
   }
 }

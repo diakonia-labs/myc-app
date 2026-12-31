@@ -12,5 +12,11 @@ module.exports = {
   transformIgnorePatterns: expoPreset.transformIgnorePatterns.map((pattern) =>
     pattern.replace('(?!(', '(?!(@rn-primitives|@powersync|'),
   ),
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/android/', '<rootDir>/ios/'],
+  // e2e/ runs with Playwright.
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/android/',
+    '<rootDir>/e2e/',
+    '<rootDir>/ios/',
+  ],
 };

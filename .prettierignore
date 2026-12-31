@@ -2,7 +2,11 @@
 android/
 coverage/
 dist/
+dist-electron/
 ios/
+playwright-report/
+public/@powersync/
+test-results/
 expo-env.d.ts
 pnpm-lock.yaml
 

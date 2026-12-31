@@ -17,9 +17,5 @@
     "unexpectedTitle": "Something went wrong",
     "unexpectedBody": "The app could not continue. Your data is still on this device.",
     "retry": "Try again"
-  },
-  "webUnavailable": {
-    "title": "Not available yet",
-    "body": "For now, the app only works on mobile. The desktop version is on its way."
   }
 }
