@@ -1,10 +1,8 @@
-import { cssInterop } from 'nativewind';
 import { View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Path } from 'react-native-svg';
 
+import { Svg } from '@/ui/svg';
 import { Text } from '@/ui/text';
-
-cssInterop(Svg, { className: { target: 'style', nativeStyleToProp: { color: true } } });
 
 const APP_NAME = 'Manage Your Church';
 

@@ -134,6 +134,14 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Código específico de plataforma con extensiones `.native.tsx` / `.web.tsx`; mantenerlo al mínimo.
 - Electron: `contextIsolation` activado, sin `nodeIntegration` en el renderer; exponer lo necesario por `preload` + IPC.
 
+### Navegación
+
+- Las secciones están en `src/app/(tabs)/`. El menú (`src/features/navigation/nav-bar.tsx`) es un lateral desde 768 px de ancho (`useWideLayout`, en `src/theme/use-layout.ts`) y una barra inferior por debajo. La bienvenida muestra el panel de marca desde 1024 px. Penpot solo define 390 y 1280 px; estos dos cortes son nuestros.
+- Las secciones usan `<Screen layout="page">` con `ScreenTitle`; los formularios sueltos, como la bienvenida, `layout="form"`.
+- **Solo se enlazan las secciones que ya existen** (de momento, Inicio y Ajustes). Al construir una nueva, se añade su pantalla y su entrada en `SECTIONS`, en `(tabs)/_layout.tsx`.
+- En web, los enlaces necesitan `href`: sin él, React Native Web no responde a la tecla Intro.
+- Las secciones no activas siguen montadas. En web se ocultan con `invisible`, para que no las alcancen el teclado ni los lectores de pantalla.
+
 ### Electron
 
 - `electron/main.ts` sirve `dist/` desde `app://bundle`, con una CSP que no permite conexiones a otros orígenes (`electron/app-protocol.ts`). Cuando lleguen los modos nube y self-hosted, habrá que ampliar `connect-src`.
@@ -179,7 +187,8 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 - Las clases tienen que aparecer **literalmente** en el código. Nada de `` `font-${x}` ``, porque Tailwind no las genera.
 - Para combinar clases, usar `cn()` (`clsx` + `tailwind-merge`, extendido en `src/lib/cn.ts` con los nombres de Penpot) y `cva` para las variantes.
 - Accesibilidad: usar `role` y `aria-*` (`aria-label`, `aria-invalid`, `aria-describedby`, `aria-labelledby`), no las props `accessibility*`. La etiqueta de un campo va con `@rn-primitives/label` (`nativeID` y `htmlFor` en `Label.Text`).
-- Foco visible en web con `focus-visible:outline-2 focus-visible:outline-border-focus`.
+- Foco visible en web con `focus-visible:outline-2 focus-visible:outline-border-focus`. Sobre el menú, que es oscuro, `outline-nav-text-active`.
+- En Android, un elemento redondeado cuyo fondo cambia entre transparente y un color pierde las esquinas al volver al color (RN 0.88). Usar un color opaco en los dos estados.
 - Un campo deshabilitado necesita `editable={false}` y, en web, también `disabled`. Si no, se puede enfocar con Tab.
 - Iconos: importar cada uno por separado (`lucide-react-native/icons/check`). El import de la raíz añade unos 2 MB al bundle web.
 
@@ -301,7 +310,7 @@ e2e/              # recorridos completos en escritorio (Playwright)
 src/
   app/            # rutas Expo Router: cada archivo es una pantalla, así que aquí no van tests ni componentes
   __tests__/      # tests de las rutas; los demás tests van junto a su código
-  features/       # church; más adelante members, groups, events, finance, settings, onboarding (selección de modo)
+  features/       # church, navigation, onboarding; más adelante members, groups, events, finance, settings, onboarding (selección de modo)
   db/             # AppSchema de PowerSync, conector, tablas locales descifradas
   crypto/         # gestión de claves, cifrado/descifrado de payloads
   api/            # cliente HTTP de myc-api (auth, instance discovery)
