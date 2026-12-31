@@ -54,6 +54,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "i18next": "^27.2.17",
+    "lucide-react-native": "^1.97.0",
     "nativewind": "^4.2.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",

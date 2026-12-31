@@ -29,4 +29,11 @@ appId: org.diakonialabs.myc
 - launchApp
 - assertVisible: 'Iglesia de Prueba'
 - assertNotVisible: 'Crear mi iglesia|Create my church'
+
+# The navigation works offline too.
+- tapOn: 'Ajustes|Settings'
+- assertVisible: '(Versión|Version) .*'
+- assertNotVisible: 'Iglesia de Prueba'
+- tapOn: 'Inicio|Home'
+- assertVisible: 'Iglesia de Prueba'
 - setAirplaneMode: disabled

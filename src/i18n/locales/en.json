@@ -11,7 +11,19 @@
       "localDataBody": "It is stored only on this device.",
       "create": "Create my church",
       "createError": "The church could not be created. Try again."
+    },
+    "brand": {
+      "slogan": "The people, families and groups of your church, all in one place."
     }
+  },
+  "navigation": {
+    "label": "Main navigation",
+    "home": "Home",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "version": "Version {{version}}"
   },
   "errors": {
     "unexpectedTitle": "Something went wrong",

@@ -11,7 +11,19 @@
       "localDataBody": "Se guardan solo en este dispositivo.",
       "create": "Crear mi iglesia",
       "createError": "No se ha podido crear la iglesia. Inténtalo de nuevo."
+    },
+    "brand": {
+      "slogan": "Personas, familias y grupos de tu iglesia, en un solo sitio."
     }
+  },
+  "navigation": {
+    "label": "Navegación principal",
+    "home": "Inicio",
+    "settings": "Ajustes"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "version": "Versión {{version}}"
   },
   "errors": {
     "unexpectedTitle": "Algo ha fallado",

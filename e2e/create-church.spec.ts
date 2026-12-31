@@ -1,10 +1,5 @@
 import { expect, test } from './desktop-app';
-
-// Works with the computer in Spanish or English.
-const CREATE = /^(Crear mi iglesia|Create my church)$/;
-const NAME = /^(Nombre de la iglesia|Church name)$/;
-const NAME_REQUIRED = /Escribe el nombre para continuar|Enter the name to continue/;
-const LOCAL_DATA = /Se guardan solo en este dispositivo|It is stored only on this device/;
+import { CREATE, LOCAL_DATA, NAME, NAME_REQUIRED } from './labels';
 
 test('creates a church and finds it again offline after reopening the app', async ({ launch }) => {
   const first = await launch();
