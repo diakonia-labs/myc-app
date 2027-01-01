@@ -1,9 +1,12 @@
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import type { PropsWithChildren } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cn } from '@/lib/cn';
 import { useWideLayout } from '@/theme/use-layout';
+import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 
 export type ScreenProps = PropsWithChildren<{
@@ -47,5 +50,26 @@ export function ScreenTitle({ children }: { children?: string }) {
     <Text variant={wide ? 'h1' : 'h2'} aria-level={1}>
       {children}
     </Text>
+  );
+}
+
+/** Title of a screen inside a section, with a button to go back. */
+export function ScreenHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <View className="min-h-control-md flex-row items-center gap-sm">
+      <Pressable
+        role="button"
+        aria-label={t('navigation.back')}
+        hitSlop={10}
+        onPress={onBack}
+        className="rounded-sm active:opacity-60 web:outline-none web:focus-visible:outline-2 web:focus-visible:outline-border-focus"
+      >
+        <Icon as={ChevronLeft} className="h-icon-lg w-icon-lg" />
+      </Pressable>
+      <Text variant="h3" aria-level={1} className="flex-1">
+        {title}
+      </Text>
+    </View>
   );
 }

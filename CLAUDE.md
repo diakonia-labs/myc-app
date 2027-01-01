@@ -156,6 +156,8 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Las secciones están en `src/app/(tabs)/`. El menú (`src/features/navigation/nav-bar.tsx`) es un lateral desde 768 px de ancho (`useWideLayout`, en `src/theme/use-layout.ts`) y una barra inferior por debajo. La bienvenida muestra el panel de marca desde 1024 px. Penpot solo define 390 y 1280 px; estos dos cortes son nuestros.
 - Las secciones usan `<Screen layout="page">` con `ScreenTitle`; los formularios sueltos, como la bienvenida, `layout="form"`.
 - **Solo se enlazan las secciones que ya existen** (de momento, Inicio y Ajustes). Al construir una nueva, se añade su pantalla y su entrada en `SECTIONS`, en `(tabs)/_layout.tsx`.
+- Las pantallas que se abren desde una sección y no muestran el menú, como Idioma, van en `src/app/`, fuera de `(tabs)`, y usan `ScreenHeader`. Hay que añadirlas a `Stack.Protected` en `src/app/_layout.tsx`.
+- En Ajustes, cada opción es un `SettingsRow` (`src/features/settings/`). En ventanas anchas se cambia en la propia fila; en estrechas puede abrir otra pantalla.
 - En web, los enlaces necesitan `href`: sin él, React Native Web no responde a la tecla Intro.
 - Las secciones no activas siguen montadas. En web se ocultan con `invisible`, para que no las alcancen el teclado ni los lectores de pantalla.
 
@@ -206,13 +208,16 @@ Decidido en el spike DKLBS-1 (diciembre de 2026). Se prototiparon Tamagui 3 y Na
 - Accesibilidad: usar `role` y `aria-*` (`aria-label`, `aria-invalid`, `aria-describedby`, `aria-labelledby`), no las props `accessibility*`. La etiqueta de un campo va con `@rn-primitives/label` (`nativeID` y `htmlFor` en `Label.Text`).
 - Foco visible en web con `focus-visible:outline-2 focus-visible:outline-border-focus`. Sobre el menú, que es oscuro, `outline-nav-text-active`.
 - En Android, un elemento redondeado cuyo fondo cambia entre transparente y un color pierde las esquinas al volver al color (RN 0.88). Usar un color opaco en los dos estados.
+- Para elegir una opción entre varias, `RadioGroup` y `Radio` (`src/ui/radio-group.tsx`): añaden en web las flechas y la barra espaciadora, que React Native Web no incluye.
 - Un campo deshabilitado necesita `editable={false}` y, en web, también `disabled`. Si no, se puede enfocar con Tab.
 - Iconos: importar cada uno por separado (`lucide-react-native/icons/check`). El import de la raíz añade unos 2 MB al bundle web.
 
 ### i18n
 
 - Textos en `src/i18n/locales/{es,en}.json`. TypeScript rechaza las claves que no existen, un test comprueba que los dos idiomas tienen las mismas, y ESLint no deja escribir textos sueltos en los componentes (`react/jsx-no-literals`).
-- La app usa el primer idioma del dispositivo que esté disponible; si no hay ninguno, español. El plural usa claves `_one` / `_other` y las fechas, el formateador `datetime` de i18next (`{{date, datetime(dateStyle: long)}}`), al que se le pasa un `Date`, no un string.
+- La app usa el idioma elegido en Ajustes. Si no se ha elegido ninguno, el primero del dispositivo que esté disponible y, si no hay, español. Para cambiarlo, `setLanguage()` (`src/i18n/index.ts`), que lo aplica al momento y lo guarda.
+- El idioma elegido es del dispositivo, no de la iglesia, y **no está en la base de datos**: las pantallas de contraseña y de error de la clave se ven antes de abrirla. Está en `language.txt` (móvil) y en `localStorage` (web y escritorio). Se lee de forma síncrona al arrancar, para que la app no aparezca primero en otro idioma.
+- El plural usa claves `_one` / `_other` y las fechas, el formateador `datetime` de i18next (`{{date, datetime(dateStyle: long)}}`), al que se le pasa un `Date`, no un string.
 - Hermes (iOS) **no tiene `Intl.PluralRules`**. La regla de reserva de i18next da plurales correctos en español e inglés, pero si se añade otro idioma hay que cargar `@formatjs/intl-pluralrules`. `Intl.DateTimeFormat` sí funciona.
 
 ## Tests

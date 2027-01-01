@@ -33,7 +33,8 @@ export default function TabsLayout() {
           position={wide ? 'side' : 'bottom'}
           insets={insets}
           items={state.routes.map((route, index) => ({
-            key: route.key,
+            // Not route.key: it changes on the first visit, and the link would lose the focus.
+            key: route.name,
             label: descriptors[route.key].options.title ?? route.name,
             ...SECTIONS[route.name as keyof typeof SECTIONS],
             active: index === state.index,

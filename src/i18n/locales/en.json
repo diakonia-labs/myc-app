@@ -19,10 +19,26 @@
   "navigation": {
     "label": "Main navigation",
     "home": "Home",
-    "settings": "Settings"
+    "settings": "Settings",
+    "back": "Back"
   },
   "settings": {
     "title": "Settings",
+    "app": "App",
+    "language": {
+      "title": "Language",
+      "hint": "Applies right away on this device",
+      "note": "The change applies right away and only on this device.",
+      "current": "Current language",
+      "names": {
+        "es": "Español",
+        "en": "English"
+      },
+      "translatedNames": {
+        "es": "Spanish",
+        "en": "English"
+      }
+    },
     "version": "Version {{version}}"
   },
   "unlock": {
