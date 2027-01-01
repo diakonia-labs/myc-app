@@ -31,6 +31,27 @@
       "missing": "The key that protects it on this device is missing. We haven't deleted anything.",
       "invalid": "The key that protects it on this device is not valid. We haven't deleted anything.",
       "retry": "Try again"
+    },
+    "password": {
+      "label": "Password",
+      "repeat": "Repeat the password",
+      "hint": "At least {{count}} characters",
+      "empty": "Enter your password to continue",
+      "short": "The password must have at least {{count}} characters",
+      "different": "The passwords don't match",
+      "wrong": "The password is not correct. Try again.",
+      "warningTitle": "If you forget it, you will lose the data",
+      "warningBody": "The data stored on this computer can't be recovered without it.",
+      "create": {
+        "title": "Protect your data",
+        "body": "This computer has no keyring to store the key. Choose a password: we will ask for it every time you open the app.",
+        "submit": "Continue"
+      },
+      "enter": {
+        "title": "Enter your password",
+        "body": "You need it to open your church's data on this computer.",
+        "submit": "Open"
+      }
     }
   },
   "errors": {

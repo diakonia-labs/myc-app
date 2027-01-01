@@ -6,14 +6,25 @@ import { _electron, test as base, type ElectronApplication, type Page } from '@p
 
 const MAIN = path.join(__dirname, '..', 'dist-electron', 'main.js');
 
+export type LaunchOptions = {
+  /** Whether the system has a safe place for the key. By default, it does. */
+  keychain?: 'strong' | 'weak';
+};
+
 export type DesktopApp = { app: ElectronApplication; page: Page };
 
 type Fixtures = {
   /** Folder with the data of the app, only for one test. */
   userData: string;
   /** Opens the app. Within a test, it always finds the same data. */
-  launch: () => Promise<DesktopApp>;
+  launch: (options?: LaunchOptions) => Promise<DesktopApp>;
 };
+
+/** On Linux, the real check has to notice by itself that there is no keyring. */
+function keychainArgs(keychain: 'strong' | 'weak'): string[] {
+  const weakLinux = keychain === 'weak' && process.platform === 'linux';
+  return [weakLinux ? '--password-store=basic' : `--keychain=${keychain}`];
+}
 
 export const test = base.extend<Fixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires this parameter
@@ -25,13 +36,14 @@ export const test = base.extend<Fixtures>({
   launch: async ({ userData }, provide) => {
     const opened: ElectronApplication[] = [];
 
-    await provide(async () => {
+    await provide(async ({ keychain = 'strong' } = {}) => {
       const app = await _electron.launch({
         args: [
           MAIN,
           `--user-data-dir=${userData}`,
           // Keeps the tests out of the real keychain of macOS.
           '--use-mock-keychain',
+          ...keychainArgs(keychain),
           // The sandbox of Chromium needs permissions that CI runners don't have.
           ...(process.env.CI ? ['--no-sandbox'] : []),
         ],

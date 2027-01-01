@@ -12,6 +12,7 @@ import { DatabaseKeyError } from '@/db/database-key-error';
 import { DatabaseProvider } from '@/db/provider';
 import { useCurrentChurch } from '@/features/church/use-current-church';
 import { KeyErrorScreen } from '@/features/unlock/key-error-screen';
+import { PasswordScreen } from '@/features/unlock/password-screen';
 import { useAppFonts } from '@/theme/fonts';
 import { useSystemColorScheme } from '@/theme/use-system-color-scheme';
 import { Button } from '@/ui/button';
@@ -28,7 +29,7 @@ export default function RootLayout() {
 
   return (
     <View className="flex-1 bg-bg-page">
-      <DatabaseProvider>
+      <DatabaseProvider passwordScreen={PasswordScreen}>
         <RootNavigator />
       </DatabaseProvider>
       <StatusBar style="auto" />

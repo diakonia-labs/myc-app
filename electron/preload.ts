@@ -6,7 +6,7 @@ import type { DesktopBridge } from '../src/db/desktop-bridge';
 import { GET_DATABASE_KEY } from './channels';
 
 const bridge: DesktopBridge = {
-  getDatabaseKey: (create) => ipcRenderer.invoke(GET_DATABASE_KEY, create),
+  getDatabaseKey: (request) => ipcRenderer.invoke(GET_DATABASE_KEY, request),
 };
 
 contextBridge.exposeInMainWorld('mycDesktop', bridge);

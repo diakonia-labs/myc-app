@@ -263,6 +263,9 @@ importers:
       i18next:
         specifier: ^27.2.17
         version: 27.2.17(typescript@6.0.3)
+      libsodium-wrappers-sumo:
+        specifier: ^0.9.0
+        version: 0.9.0
       lucide-react-native:
         specifier: ^1.97.0
         version: 1.97.0(@types/react@19.3.4)(react-native-svg@15.16.0(react-native@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
@@ -4192,6 +4195,12 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
+
+  libsodium-sumo@0.9.0:
+    resolution: {integrity: sha512-8Q/TK6ICIeYXlB5PjUeRQSblkw8CyhKSwnf+v1+SvlVnbgJ+uALCmDGsQPOZ+yLRALrXaMCEYVum4cjxleutbQ==}
+
+  libsodium-wrappers-sumo@0.9.0:
+    resolution: {integrity: sha512-xeJwU3fkt24Fk6PvRv/nQxuxROjdZRr7PgA0P9n1XXpgKlwxjrF0m5ykjtlWAO4GiDi1FRw9oSqOKPatowRHFQ==}
 
   lie@3.3.0:
     resolution: {integrity: sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==}
@@ -10643,6 +10652,12 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
+
+  libsodium-sumo@0.9.0: {}
+
+  libsodium-wrappers-sumo@0.9.0:
+    dependencies:
+      libsodium-sumo: 0.9.0
 
   lie@3.3.0:
     dependencies:

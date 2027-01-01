@@ -56,6 +56,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "i18next": "^27.2.17",
+    "libsodium-wrappers-sumo": "^0.9.0",
     "lucide-react-native": "^1.97.0",
     "nativewind": "^4.2.7",
     "react": "19.3.0",

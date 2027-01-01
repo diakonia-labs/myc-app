@@ -32,7 +32,7 @@ it('explains a key problem and opens the data when trying again works', async ()
 
   await render(
     <Try catch={ErrorBoundary}>
-      <DatabaseProvider>
+      <DatabaseProvider passwordScreen={() => null}>
         <Content />
       </DatabaseProvider>
     </Try>,

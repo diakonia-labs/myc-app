@@ -80,7 +80,9 @@ pnpm desktop
 
 To work on it with live reload, run `pnpm web` and, in another terminal, `pnpm desktop:dev`.
 
-> ⚠️ On Linux without a system keyring, the database key is not well protected yet. In a browser (`pnpm web`), the database is not encrypted. Use made-up data only.
+> ⚠️ In a browser (`pnpm web`), the database is not encrypted. Use made-up data only.
+
+On Linux without a system keyring, the desktop app asks for a password. To see those screens on any system, build it and run `pnpm exec electron dist-electron/main.js --keychain=weak` with a new data folder (`--user-data-dir=<folder>`).
 
 Databases created by earlier development builds are not converted. If the app says it can't open your data, clear its storage. On desktop, close the app and delete its `Manage Your Church Dev` data folder.
 

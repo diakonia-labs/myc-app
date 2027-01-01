@@ -31,6 +31,27 @@
       "missing": "Falta la clave que los protege en este dispositivo. No hemos borrado nada.",
       "invalid": "La clave que los protege en este dispositivo no es válida. No hemos borrado nada.",
       "retry": "Volver a intentarlo"
+    },
+    "password": {
+      "label": "Contraseña",
+      "repeat": "Repite la contraseña",
+      "hint": "Al menos {{count}} caracteres",
+      "empty": "Escribe tu contraseña para continuar",
+      "short": "La contraseña debe tener al menos {{count}} caracteres",
+      "different": "Las contraseñas no coinciden",
+      "wrong": "La contraseña no es correcta. Inténtalo de nuevo.",
+      "warningTitle": "Si la olvidas, perderás los datos",
+      "warningBody": "Los datos guardados en este equipo no se podrán recuperar sin ella.",
+      "create": {
+        "title": "Protege tus datos",
+        "body": "Este equipo no tiene un llavero donde guardar la clave. Elige una contraseña: te la pediremos cada vez que abras la app.",
+        "submit": "Continuar"
+      },
+      "enter": {
+        "title": "Escribe tu contraseña",
+        "body": "La necesitas para abrir los datos de tu iglesia en este equipo.",
+        "submit": "Abrir"
+      }
     }
   },
   "errors": {

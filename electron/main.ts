@@ -12,15 +12,21 @@ import {
   session,
 } from 'electron';
 
+import type { DatabaseKeyRequest } from '../src/db/desktop-bridge';
 import { APP_ORIGIN, APP_SCHEME, CONTENT_SECURITY_POLICY, resolveAppFile } from './app-protocol';
 import { GET_DATABASE_KEY } from './channels';
 import { getDatabaseKey } from './database-key';
+import { isKeychainWeak } from './keychain';
 
 const WEB_BUILD = path.join(__dirname, '..', 'dist');
 // Loads the app from Metro, with live reload (`pnpm desktop:dev`).
 const DEV_URL =
   !app.isPackaged && process.argv.includes('--dev') ? 'http://localhost:8081' : undefined;
 const PAGE_ORIGIN = DEV_URL ?? APP_ORIGIN;
+// `--keychain=weak` and `--keychain=strong` replace the real check, for the tests.
+const KEYCHAIN = app.isPackaged
+  ? undefined
+  : process.argv.find((arg) => arg.startsWith('--keychain='))?.split('=')[1];
 
 // It also names the data folder, so it can't change once the app is published.
 // Development keeps its data apart from the installed app.
@@ -96,10 +102,20 @@ if (app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) =>
       callback((permission as string) === 'persistent-storage'),
     );
-    ipcMain.handle(GET_DATABASE_KEY, (event, create: unknown) => {
+    ipcMain.handle(GET_DATABASE_KEY, (event, request: Partial<DatabaseKeyRequest>) => {
       if (event.senderFrame?.origin !== PAGE_ORIGIN) throw new Error('Not allowed.');
-      const file = path.join(app.getPath('userData'), 'database-key.bin');
-      return getDatabaseKey(file, safeStorage, create === true);
+      return getDatabaseKey(
+        {
+          folder: app.getPath('userData'),
+          storage: safeStorage,
+          isKeychainWeak: async () =>
+            KEYCHAIN ? KEYCHAIN === 'weak' : isKeychainWeak(safeStorage),
+        },
+        {
+          create: request.create === true,
+          password: typeof request.password === 'string' ? request.password : undefined,
+        },
+      );
     });
     createWindow();
   });
