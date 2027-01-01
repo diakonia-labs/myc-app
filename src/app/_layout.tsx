@@ -8,8 +8,10 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { DatabaseKeyError } from '@/db/database-key-error';
 import { DatabaseProvider } from '@/db/provider';
 import { useCurrentChurch } from '@/features/church/use-current-church';
+import { KeyErrorScreen } from '@/features/unlock/key-error-screen';
 import { useAppFonts } from '@/theme/fonts';
 import { useSystemColorScheme } from '@/theme/use-system-color-scheme';
 import { Button } from '@/ui/button';
@@ -57,19 +59,27 @@ function RootNavigator() {
   );
 }
 
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
 
   useEffect(() => {
     void SplashScreen.hideAsync();
   }, []);
 
+  // It replaces the root layout, including its status bar.
   return (
-    <Screen>
-      <Notice role="alert" tone="error" title={t('errors.unexpectedTitle')}>
-        {t('errors.unexpectedBody')}
-      </Notice>
-      <Button onPress={retry}>{t('errors.retry')}</Button>
-    </Screen>
+    <>
+      {error instanceof DatabaseKeyError ? (
+        <KeyErrorScreen problem={error.problem} onRetry={retry} />
+      ) : (
+        <Screen>
+          <Notice role="alert" tone="error" title={t('errors.unexpectedTitle')}>
+            {t('errors.unexpectedBody')}
+          </Notice>
+          <Button onPress={retry}>{t('errors.retry')}</Button>
+        </Screen>
+      )}
+      <StatusBar style="auto" />
+    </>
   );
 }
