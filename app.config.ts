@@ -27,6 +27,9 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-localization',
+    // It also keeps the database out of Android backups: without the key, which
+    // never leaves the device, a restored copy could not be opened.
+    ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-splash-screen',
       // color.bg.page in Penpot, light and dark.

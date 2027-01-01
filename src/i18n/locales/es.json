@@ -25,6 +25,14 @@
     "title": "Ajustes",
     "version": "Versión {{version}}"
   },
+  "unlock": {
+    "keyError": {
+      "title": "No podemos abrir tus datos",
+      "missing": "Falta la clave que los protege en este dispositivo. No hemos borrado nada.",
+      "invalid": "La clave que los protege en este dispositivo no es válida. No hemos borrado nada.",
+      "retry": "Volver a intentarlo"
+    }
+  },
   "errors": {
     "unexpectedTitle": "Algo ha fallado",
     "unexpectedBody": "La app no ha podido continuar. Tus datos siguen en este dispositivo.",

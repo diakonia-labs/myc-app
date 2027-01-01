@@ -108,6 +108,8 @@ jobs:
           script: |
             adb install app.apk
             maestro test .maestro --debug-output maestro-output --flatten-debug-output
+            adb root && adb wait-for-device
+            scripts/check-encrypted-database.sh
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

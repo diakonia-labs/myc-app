@@ -79,6 +79,15 @@ Reglas:
 - SQL portable entre motores: parámetros posicionales `?`, nunca numerados (`?1`).
 - Nunca registrar (log) la clave ni enviarla fuera del dispositivo.
 
+**Clave en móvil** (`src/db/database-key.ts` y `src/db/open-database.ts`, DKLBS-9):
+
+- Se pasa a SQLCipher como clave en bruto (`x'…'`), no como contraseña. Así no la deriva en cada una de las 6 conexiones que abre PowerSync. **No cambiar el formato**: las bases ya creadas dejarían de abrirse.
+- **Si existe la base pero falta la clave, no se crea otra.** Se lanza `DatabaseKeyError` (`missing` o `invalid`), y el `ErrorBoundary` de `_layout.tsx` muestra `KeyErrorScreen`, con la opción de reintentar. Nunca se borra nada.
+- La clave se guarda antes de crear la base, para que nunca haya una base sin su clave.
+- Si la app se compila sin SQLCipher, no abre la base: op-sqlite ignoraría la clave y guardaría los datos en claro.
+- El plugin de `expo-secure-store` deja la base fuera de las copias de Android. Restaurada sin su clave, no se podría abrir.
+- Las bases sin cifrar de versiones de desarrollo no se convierten: hay que borrar los datos de la app.
+
 **Linux sin llavero del sistema.** Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
 
 - Detectarlo al crear la clave: el llavero es débil si `getSelectedStorageBackend()` devuelve `basic_text` o `unknown`, **o** si el blob de `encryptStringAsync` empieza por `v10`. Hay que mirar el prefijo porque `getSelectedStorageBackend()` puede decir `gnome_libsecret` aunque no haya servicio de llavero. Con llavero, el prefijo es `v11`.
@@ -111,7 +120,7 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Son las mismas **tablas locales descifradas** del cifrado E2E, así que la UI no cambia entre modos. Las tablas sincronizadas se añadirán aparte, con el payload cifrado.
 - Al pasar a nube o self-hosted, tras el login, habrá que cifrar las filas locales y copiarlas a las tablas sincronizadas. El detalle sigue pendiente.
 - Al crear la iglesia se crea también su organización, con el mismo nombre y sin mostrarla (`src/features/church/create-church.ts`).
-- Todavía se abre **sin clave de cifrado** en todas las plataformas: SQLCipher ya está compilado (`op-sqlite.sqlcipher` en `package.json`), pero la clave llega en DKLBS-9. Hasta entonces, usar solo datos ficticios.
+- En móvil la base se abre cifrada (ver "Clave en móvil"). En **escritorio todavía se abre sin clave** (DKLBS-9): hasta entonces, usar solo datos ficticios.
 - En web y escritorio, `src/db/provider.web.tsx` abre la base con `@powersync/web`. Metro no empaqueta workers, así que `pnpm web:assets` copia el de PowerSync a `public/@powersync/` (no se sube a git), y `metro.config.js` añade la condición `react-native-web` para usar la versión del paquete sin `import.meta`.
 - La app pide almacenamiento persistente (`navigator.storage.persist()`). Sin él, Chromium puede borrar los datos si el disco se llena.
 
@@ -230,6 +239,7 @@ Decidido en el spike DKLBS-2 (diciembre de 2026). El CI de los PR y el nocturno 
 
 ### Reglas del CI
 
+- **Cifrado en reposo:** tras los recorridos de Maestro, `scripts/check-encrypted-database.sh` comprueba que la base del emulador no se puede leer.
 - **Avisar de los fallos nocturnos:** si falla la ejecución de cada noche, el workflow abre una issue o envía una notificación. Si no, nadie se entera.
 - **No repetir noches sin cambios:** si `main` no ha cambiado desde la última ejecución correcta, se salta. GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad; reactivarlo si pasa.
 - **Cachear la app compilada** con `@expo/fingerprint`: mientras no cambien las dependencias nativas, se reutiliza y `@expo/repack-app` solo reemplaza el JavaScript.
@@ -310,8 +320,8 @@ e2e/              # recorridos completos en escritorio (Playwright)
 src/
   app/            # rutas Expo Router: cada archivo es una pantalla, así que aquí no van tests ni componentes
   __tests__/      # tests de las rutas; los demás tests van junto a su código
-  features/       # church, navigation, onboarding; más adelante members, groups, events, finance, settings, onboarding (selección de modo)
-  db/             # AppSchema de PowerSync, conector, tablas locales descifradas
+  features/       # church, navigation, onboarding, unlock (abrir la base); más adelante members, groups, events, finance, settings, onboarding (selección de modo)
+  db/             # AppSchema de PowerSync, apertura y clave de la base, conector, tablas locales descifradas
   crypto/         # gestión de claves, cifrado/descifrado de payloads
   api/            # cliente HTTP de myc-api (auth, instance discovery)
   i18n/           # es, en
@@ -320,7 +330,7 @@ src/
   lib/            # utils (cn)
   global.css      # GENERADO: variables de tema de Penpot
 design/           # penpot-tokens.json, copia de los tokens de Penpot
-scripts/          # penpot-to-tailwind.mjs
+scripts/          # penpot-to-tailwind.mjs y check-encrypted-database.sh
 electron/         # main, preload y protocolo app://; el empaquetado llega en DKLBS-14
 ```
 

@@ -25,6 +25,14 @@
     "title": "Settings",
     "version": "Version {{version}}"
   },
+  "unlock": {
+    "keyError": {
+      "title": "We can't open your data",
+      "missing": "The key that protects it on this device is missing. We haven't deleted anything.",
+      "invalid": "The key that protects it on this device is not valid. We haven't deleted anything.",
+      "retry": "Try again"
+    }
+  },
   "errors": {
     "unexpectedTitle": "Something went wrong",
     "unexpectedBody": "The app could not continue. Your data is still on this device.",

@@ -80,7 +80,9 @@ pnpm desktop
 
 To work on it with live reload, run `pnpm web` and, in another terminal, `pnpm desktop:dev`.
 
-> ⚠️ The local database is not encrypted yet. Use made-up data only.
+> ⚠️ The desktop database is not encrypted yet. Use made-up data only.
+
+On mobile, databases created by earlier development builds are not converted. If the app says it can't open your data, clear its storage or reinstall it.
 
 To run the desktop end-to-end tests, which use a temporary data folder:
 
