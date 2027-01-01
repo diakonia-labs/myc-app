@@ -80,9 +80,9 @@ pnpm desktop
 
 To work on it with live reload, run `pnpm web` and, in another terminal, `pnpm desktop:dev`.
 
-> ⚠️ The desktop database is not encrypted yet. Use made-up data only.
+> ⚠️ On Linux without a system keyring, the database key is not well protected yet. In a browser (`pnpm web`), the database is not encrypted. Use made-up data only.
 
-On mobile, databases created by earlier development builds are not converted. If the app says it can't open your data, clear its storage or reinstall it.
+Databases created by earlier development builds are not converted. If the app says it can't open your data, clear its storage. On desktop, close the app and delete its `Manage Your Church Dev` data folder.
 
 To run the desktop end-to-end tests, which use a temporary data folder:
 

@@ -79,16 +79,18 @@ Reglas:
 - SQL portable entre motores: parámetros posicionales `?`, nunca numerados (`?1`).
 - Nunca registrar (log) la clave ni enviarla fuera del dispositivo.
 
-**Clave en móvil** (`src/db/database-key.ts` y `src/db/open-database.ts`, DKLBS-9):
+**Cómo se abre la base** (`src/db/open-database.ts` en móvil y `open-database.web.ts` en escritorio, DKLBS-9):
 
-- Se pasa a SQLCipher como clave en bruto (`x'…'`), no como contraseña. Así no la deriva en cada una de las 6 conexiones que abre PowerSync. **No cambiar el formato**: las bases ya creadas dejarían de abrirse.
+- La clave se pasa en bruto (`x'…'` en SQLCipher, `raw:…` en SQLite3MultipleCiphers), no como contraseña, para que el motor no tenga que derivarla en cada conexión. **No cambiar el formato**: las bases ya creadas dejarían de abrirse.
 - **Si existe la base pero falta la clave, no se crea otra.** Se lanza `DatabaseKeyError` (`missing` o `invalid`), y el `ErrorBoundary` de `_layout.tsx` muestra `KeyErrorScreen`, con la opción de reintentar. Nunca se borra nada.
 - La clave se guarda antes de crear la base, para que nunca haya una base sin su clave.
-- Si la app se compila sin SQLCipher, no abre la base: op-sqlite ignoraría la clave y guardaría los datos en claro.
+- En móvil, la clave la gestiona `src/db/database-key.ts`. Si la app se compila sin SQLCipher, no abre la base: op-sqlite ignoraría la clave y guardaría los datos en claro.
 - El plugin de `expo-secure-store` deja la base fuera de las copias de Android. Restaurada sin su clave, no se podría abrir.
+- En escritorio, la gestiona el proceso main (`electron/database-key.ts`): la guarda cifrada con `safeStorage` en `database-key.bin`, dentro de la carpeta de datos. El renderer la pide con `window.mycDesktop.getDatabaseKey(create)`, y solo pide crearla si no hay base en OPFS.
+- En un navegador (`pnpm web`) no hay dónde guardar la clave: la base se abre sin cifrar, y solo en desarrollo.
 - Las bases sin cifrar de versiones de desarrollo no se convierten: hay que borrar los datos de la app.
 
-**Linux sin llavero del sistema.** Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
+**Linux sin llavero del sistema** (pendiente, último bloque de DKLBS-9; de momento la clave se guarda igualmente con `safeStorage`). Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
 
 - Detectarlo al crear la clave: el llavero es débil si `getSelectedStorageBackend()` devuelve `basic_text` o `unknown`, **o** si el blob de `encryptStringAsync` empieza por `v10`. Hay que mirar el prefijo porque `getSelectedStorageBackend()` puede decir `gnome_libsecret` aunque no haya servicio de llavero. Con llavero, el prefijo es `v11`.
 - En ese caso no se guarda ninguna clave. La clave de la base se deriva de la contraseña con Argon2id (`crypto_pwhash` de libsodium; `crypto.argon2` de Node no funciona en Electron porque usa BoringSSL). En disco sólo se guardan la sal aleatoria y los parámetros.
@@ -120,8 +122,8 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - Son las mismas **tablas locales descifradas** del cifrado E2E, así que la UI no cambia entre modos. Las tablas sincronizadas se añadirán aparte, con el payload cifrado.
 - Al pasar a nube o self-hosted, tras el login, habrá que cifrar las filas locales y copiarlas a las tablas sincronizadas. El detalle sigue pendiente.
 - Al crear la iglesia se crea también su organización, con el mismo nombre y sin mostrarla (`src/features/church/create-church.ts`).
-- En móvil la base se abre cifrada (ver "Clave en móvil"). En **escritorio todavía se abre sin clave** (DKLBS-9): hasta entonces, usar solo datos ficticios.
-- En web y escritorio, `src/db/provider.web.tsx` abre la base con `@powersync/web`. Metro no empaqueta workers, así que `pnpm web:assets` copia el de PowerSync a `public/@powersync/` (no se sube a git), y `metro.config.js` añade la condición `react-native-web` para usar la versión del paquete sin `import.meta`.
+- La base se abre cifrada en móvil y escritorio (ver "Cómo se abre la base").
+- En web y escritorio, `src/db/open-database.web.ts` abre la base con `@powersync/web`. Metro no empaqueta workers, así que `pnpm web:assets` copia el de PowerSync a `public/@powersync/` (no se sube a git), y `metro.config.js` añade la condición `react-native-web` para usar la versión del paquete sin `import.meta`.
 - La app pide almacenamiento persistente (`navigator.storage.persist()`). Sin él, Chromium puede borrar los datos si el disco se llena.
 
 ### Esquema
@@ -158,7 +160,7 @@ El modo solo local usa la misma base PowerSync sin llamar nunca a `connect()`. D
 - El único permiso concedido es `persistent-storage`. No se abren ventanas nuevas ni se navega fuera de la app.
 - Solo puede haber una copia abierta, porque dos no pueden compartir la base.
 - El nombre fijado con `app.setName()` decide la carpeta de datos: no se puede cambiar una vez publicada la app. En desarrollo es `Manage Your Church Dev`, separada de la instalada.
-- `preload.ts` todavía no expone nada; la clave de la base pasará por ahí (DKLBS-9).
+- `preload.ts` expone `window.mycDesktop`, cuyo tipo está en `src/db/desktop-bridge.ts`. De momento solo sirve para pedir la clave de la base. El proceso main rechaza las peticiones que no vengan de la página de la app.
 - `electron/` se compila con esbuild a `dist-electron/`.
 
 ## UI, estilos e i18n
@@ -239,7 +241,7 @@ Decidido en el spike DKLBS-2 (diciembre de 2026). El CI de los PR y el nocturno 
 
 ### Reglas del CI
 
-- **Cifrado en reposo:** tras los recorridos de Maestro, `scripts/check-encrypted-database.sh` comprueba que la base del emulador no se puede leer.
+- **Cifrado en reposo:** tras los recorridos de Maestro, `scripts/check-encrypted-database.sh` comprueba que la base del emulador no se puede leer. En escritorio lo comprueba `e2e/encryption.spec.ts`. Los tests de Playwright usan `--use-mock-keychain` para no tocar el llavero real de macOS.
 - **Avisar de los fallos nocturnos:** si falla la ejecución de cada noche, el workflow abre una issue o envía una notificación. Si no, nadie se entera.
 - **No repetir noches sin cambios:** si `main` no ha cambiado desde la última ejecución correcta, se salta. GitHub desactiva los workflows programados de un repo público tras 60 días sin actividad; reactivarlo si pasa.
 - **Cachear la app compilada** con `@expo/fingerprint`: mientras no cambien las dependencias nativas, se reutiliza y `@expo/repack-app` solo reemplaza el JavaScript.
@@ -331,7 +333,7 @@ src/
   global.css      # GENERADO: variables de tema de Penpot
 design/           # penpot-tokens.json, copia de los tokens de Penpot
 scripts/          # penpot-to-tailwind.mjs y check-encrypted-database.sh
-electron/         # main, preload y protocolo app://; el empaquetado llega en DKLBS-14
+electron/         # main, preload, protocolo app:// y clave de la base; el empaquetado llega en DKLBS-14
 ```
 
 ## Comandos

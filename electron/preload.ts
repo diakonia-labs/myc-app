@@ -1,4 +1,12 @@
 // The only bridge between the app and the main process. It runs isolated from
-// the app, which will only see what is passed to contextBridge.exposeInMainWorld().
-// Nothing is needed yet: the database key will come through here (DKLBS-9).
-export {};
+// the app, which only sees what is exposed here.
+import { contextBridge, ipcRenderer } from 'electron';
+
+import type { DesktopBridge } from '../src/db/desktop-bridge';
+import { GET_DATABASE_KEY } from './channels';
+
+const bridge: DesktopBridge = {
+  getDatabaseKey: (create) => ipcRenderer.invoke(GET_DATABASE_KEY, create),
+};
+
+contextBridge.exposeInMainWorld('mycDesktop', bridge);
