@@ -9,6 +9,8 @@ const MAIN = path.join(__dirname, '..', 'dist-electron', 'main.js');
 export type LaunchOptions = {
   /** Whether the system has a safe place for the key. By default, it does. */
   keychain?: 'strong' | 'weak';
+  /** Language of the computer, such as `fr-FR`. By default, the real one. */
+  locale?: string;
 };
 
 export type DesktopApp = { app: ElectronApplication; page: Page };
@@ -36,8 +38,9 @@ export const test = base.extend<Fixtures>({
   launch: async ({ userData }, provide) => {
     const opened: ElectronApplication[] = [];
 
-    await provide(async ({ keychain = 'strong' } = {}) => {
+    await provide(async ({ keychain = 'strong', locale } = {}) => {
       const app = await _electron.launch({
+        locale,
         args: [
           MAIN,
           `--user-data-dir=${userData}`,

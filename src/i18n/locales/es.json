@@ -19,10 +19,26 @@
   "navigation": {
     "label": "Navegación principal",
     "home": "Inicio",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "back": "Volver"
   },
   "settings": {
     "title": "Ajustes",
+    "app": "Aplicación",
+    "language": {
+      "title": "Idioma",
+      "hint": "Se aplica al momento en este dispositivo",
+      "note": "El cambio se aplica al momento y solo en este dispositivo.",
+      "current": "Idioma actual",
+      "names": {
+        "es": "Español",
+        "en": "English"
+      },
+      "translatedNames": {
+        "es": "Español",
+        "en": "Inglés"
+      }
+    },
     "version": "Versión {{version}}"
   },
   "unlock": {

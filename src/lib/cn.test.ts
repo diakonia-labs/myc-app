@@ -16,3 +16,12 @@ describe('cn', () => {
     expect(cn('border-focus', 'border-border-focus')).toBe('border-focus border-border-focus');
   });
 });
+
+it.each(['t', 'r', 'b', 'l'])(
+  'keeps the width and the color of a border on one side: %s',
+  (side) => {
+    expect(cn(`border-${side}-thin`, 'border-border-default')).toBe(
+      `border-${side}-thin border-border-default`,
+    );
+  },
+);

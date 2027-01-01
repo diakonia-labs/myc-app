@@ -52,6 +52,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
       <Stack.Protected guard={church !== null}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings/language" />
       </Stack.Protected>
       <Stack.Protected guard={church === null}>
         <Stack.Screen name="welcome" />

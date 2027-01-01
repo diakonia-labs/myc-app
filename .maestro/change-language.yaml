@@ -1,0 +1,35 @@
+# Change the language from Settings and find it again after reopening the app
+# (DKLBS-7). Works with the device in Spanish or English.
+appId: org.diakonialabs.myc
+---
+- launchApp:
+    clearState: true
+- tapOn: 'Nombre de la iglesia|Church name'
+- inputText: 'Iglesia de Prueba'
+- hideKeyboard
+- tapOn: 'Crear mi iglesia|Create my church'
+- tapOn: 'Ajustes|Settings'
+- tapOn: 'Idioma|Language'
+
+# The whole app changes at once.
+- tapOn: 'English'
+- assertVisible: 'Current language'
+- assertVisible: 'Spanish'
+- tapOn: 'Español'
+- assertVisible: 'Idioma actual'
+- assertVisible: 'Inglés'
+- tapOn: 'Volver'
+- assertVisible: 'Inicio'
+- assertVisible: 'Ajustes'
+
+# It is kept, whatever the language of the device is.
+- stopApp
+- launchApp
+- assertVisible: 'Inicio'
+- tapOn: 'Ajustes'
+- tapOn: 'Idioma'
+- tapOn: 'English'
+- stopApp
+- launchApp
+- assertVisible: 'Home'
+- assertVisible: 'Settings'
