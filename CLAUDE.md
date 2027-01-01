@@ -86,17 +86,23 @@ Reglas:
 - La clave se guarda antes de crear la base, para que nunca haya una base sin su clave.
 - En móvil, la clave la gestiona `src/db/database-key.ts`. Si la app se compila sin SQLCipher, no abre la base: op-sqlite ignoraría la clave y guardaría los datos en claro.
 - El plugin de `expo-secure-store` deja la base fuera de las copias de Android. Restaurada sin su clave, no se podría abrir.
-- En escritorio, la gestiona el proceso main (`electron/database-key.ts`): la guarda cifrada con `safeStorage` en `database-key.bin`, dentro de la carpeta de datos. El renderer la pide con `window.mycDesktop.getDatabaseKey(create)`, y solo pide crearla si no hay base en OPFS.
+- En escritorio, la gestiona el proceso main (`electron/database-key.ts`): la guarda cifrada con `safeStorage` en `database-key.bin`, dentro de la carpeta de datos. El renderer la pide con `window.mycDesktop.getDatabaseKey({ create, password })`, y solo pide crearla si no hay base en OPFS.
 - En un navegador (`pnpm web`) no hay dónde guardar la clave: la base se abre sin cifrar, y solo en desarrollo.
 - Las bases sin cifrar de versiones de desarrollo no se convierten: hay que borrar los datos de la app.
 
-**Linux sin llavero del sistema** (pendiente, último bloque de DKLBS-9; de momento la clave se guarda igualmente con `safeStorage`). Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
+**Linux sin llavero del sistema** (`electron/keychain.ts` y `electron/password-key.ts`, DKLBS-9). Si no hay llavero, Chromium envuelve la clave con una contraseña fija y cualquiera con acceso al archivo puede recuperarla. En ese caso, la app pide una contraseña:
 
 - Detectarlo al crear la clave: el llavero es débil si `getSelectedStorageBackend()` devuelve `basic_text` o `unknown`, **o** si el blob de `encryptStringAsync` empieza por `v10`. Hay que mirar el prefijo porque `getSelectedStorageBackend()` puede decir `gnome_libsecret` aunque no haya servicio de llavero. Con llavero, el prefijo es `v11`.
 - En ese caso no se guarda ninguna clave. La clave de la base se deriva de la contraseña con Argon2id (`crypto_pwhash` de libsodium; `crypto.argon2` de Node no funciona en Electron porque usa BoringSSL). En disco sólo se guardan la sal aleatoria y los parámetros.
 - La app pide la contraseña en cada arranque (al crearla, dos veces). Una contraseña incorrecta se detecta porque SQLite no abre la base (`file is not a database`).
 - Avisar al crearla de que, si se olvida, se pierden los datos guardados en ese equipo. En los modos nube y self-hosted se pueden volver a descargar tras iniciar sesión; en el modo solo local no se pueden recuperar.
 - La decisión se toma una vez, al crear la base. Si después se instala un llavero, se sigue usando la contraseña.
+- La sal y los parámetros de Argon2id están en `database-password.json`. Como se guardan con cada base, se pueden subir para las nuevas sin afectar a las que ya existen.
+- La contraseña se normaliza (NFKC) antes de derivar la clave, porque una misma letra con tilde se puede escribir de varias formas. **No cambiarlo**: las contraseñas con tildes dejarían de funcionar.
+- Si la app se cierra entre elegir la contraseña y crear la base, se vuelve a elegir. Así siempre se escribe dos veces y una errata no se convierte en la contraseña.
+- Una contraseña incorrecta tarda unos 2,4 s en dar el error, porque PowerSync reintenta abrir la base antes de rendirse.
+- El renderer recibe `passwordNeeded` (`create` o `enter`) y `DatabaseProvider` muestra `PasswordScreen`.
+- `--keychain=weak` y `--keychain=strong` sustituyen la detección en desarrollo y en los tests; la app empaquetada los ignora. En Linux, `e2e/password.spec.ts` usa la detección real.
 
 ## Cifrado de extremo a extremo (E2E)
 

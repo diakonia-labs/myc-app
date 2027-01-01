@@ -5,12 +5,13 @@ import { Platform } from 'react-native';
 
 import { getDatabaseKey } from '@/db/database-key';
 import { initDatabase } from '@/db/init-database';
+import type { OpenDatabase } from '@/db/open-database-type';
 import { AppSchema } from '@/db/schema';
 
 const DB_FILENAME = 'myc.db';
 
 /** Opens the encrypted database of this device, or creates it the first time. */
-export async function openDatabase(): Promise<PowerSyncDatabase> {
+export const openDatabase: OpenDatabase = async () => {
   // Without SQLCipher the key would be ignored and the data stored as plain text.
   if (!isSQLCipher()) throw new Error('The app was built without SQLCipher.');
 
@@ -31,4 +32,4 @@ export async function openDatabase(): Promise<PowerSyncDatabase> {
       },
     }),
   );
-}
+};
